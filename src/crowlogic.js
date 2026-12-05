@@ -71,8 +71,8 @@ function updCrow(c,dt){
  case'ground':{c.vx=c.vy=0;zt=c.zl;const cp=crops[c.r][c.c];
   if(!cp||cp.hp<=0){const t=chooseNear(c);if(t&&c.gut<c.cap){setTarget(c,t.r,t.q);c.boost=.3}else takeoff(c);break}
   c.alertT-=dt;if(c.alertT<=0){c.alert=!c.alert;c.alertT=c.alert?(c.slow?.9:.4)+R()*.7:(c.slow?.8:1.4)+R()*(c.slow?1.5:3);if(c.alert)c.look=(R()-.5)*2}
-  if(!c.alert){const p=Math.sin(c.pk);c.pk+=dt*13*(c.slow?.3:1)*(c.rs||1);const s=Math.sin(c.pk);c.peck=Math.max(0,s);c.look*=.9;
-   if(p<.9&&s>=.9){const dmg=3.4*CROPS[cp.t].appeal*c.bold*(.8+R()*.4)*(c.kind===3?2.2:1);cp.hp=Math.max(0,cp.hp-dmg);c.gut+=dmg;c.dmg=(c.dmg||0)+dmg;
+  if(!c.alert){const p=Math.sin(c.pk);c.pk+=dt*15.5*(c.slow?.3:1)*(c.rs||1);const s=Math.sin(c.pk);c.peck=Math.max(0,s);c.look*=.9;
+   if(p<.9&&s>=.9){const dmg=3.4*CROPS[cp.t].appeal*(cp.t==='eggs'?1.8:1)*c.bold*(.8+R()*.4)*(c.kind===3?2.2:1);cp.hp=Math.max(0,cp.hp-dmg);c.gut+=dmg;c.dmg=(c.dmg||0)+dmg;
     const hx=c.x+Math.cos(c.h)*.22,hy=c.y+Math.sin(c.h)*.22;for(let i=0;i<2;i++)parts.push({x:hx,y:hy,z:c.z,vx:(R()-.5)*.8,vy:(R()-.5)*.8,vz:.6+R()*.8,life:.6,col:CROPS[cp.t].color})}}
   else c.peck*=.8;
   c.fed+=dt;c.walkT-=dt;if(c.walkT<=0){c.walkT=c.kind===2?.5+R():1+R()*2.5;const wr=c.kind===2?.75:.55;c.wx=c.c+.5+(R()-.5)*wr;c.wy=c.r+.5+(R()-.5)*wr}

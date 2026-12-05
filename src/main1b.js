@@ -62,7 +62,7 @@ function updHen(h,dt){let near=null,nd=1.3;for(const c of crows){if(c.gone||c.z>
  const sp=near?1.1:.45;h.x+=dx/d*Math.min(d,sp*dt);h.y+=dy/d*Math.min(d,sp*dt);h.h+=angD(Math.atan2(dy,dx),h.h)*Math.min(1,dt*8);h.walk+=dt*sp*22}
 function place(r,c,drag){
  if(!inb(r,c)||!canEdit())return;
- if(charting)return drag||chartStep(r,c);
+ if(charting)return drag?chartDrag(r,c):chartStep(r,c);
  if(farmOf(r,c)!==game.team||!usable(r,c))return drag||nope(r,c);
  if(tool.kind==='erase'){if(own[r][c])removeSC(own[r][c]);else setCrop(r,c,null);return changed()}
  if(tool.kind==='crop'){
@@ -83,6 +83,13 @@ function chartStep(r,c){const s=scs.find(x=>x.id===charting),P=s.route,end=P[P.l
  if(at===0&&P.length>=4&&Math.abs(end[0]-r)+Math.abs(end[1]-c)===1){s.loop=true;return endChart()}
  if(at>=0){for(const p of P.splice(at+1))own[p[0]][p[1]]=null;return changed()}
  if(Math.abs(end[0]-r)+Math.abs(end[1]-c)!==1||!usable(r,c)||own[r][c]||farmOf(r,c)!==s.team)return nope(r,c);
+ setCrop(r,c,null);own[r][c]=s.id;P.push([r,c]);changed()}
+/* dragging a robot's walk: step onto free neighbouring tiles, drag back to undo, drag onto the start to close a loop */
+function chartDrag(r,c){const s=scs.find(x=>x.id===charting);if(!s)return;const P=s.route,end=P[P.length-1];
+ if(Math.abs(end[0]-r)+Math.abs(end[1]-c)!==1)return;
+ const prev=P[P.length-2];if(prev&&prev[0]===r&&prev[1]===c){const p=P.pop();own[p[0]][p[1]]=null;return changed()}
+ if(P.length>=4&&P[0][0]===r&&P[0][1]===c){s.loop=true;painting=false;return endChart()}
+ if(!usable(r,c)||own[r][c]||farmOf(r,c)!==s.team)return;
  setCrop(r,c,null);own[r][c]=s.id;P.push([r,c]);changed()}
 function endChart(){const s=scs.find(x=>x.id===charting);charting=null;$('#chart').hidden=true;if(s){s.u=0;s.dir=1}changed()}
 function changed(){regroupHens();renderRail()}

@@ -84,6 +84,9 @@ button svg{width:30px;height:30px;display:block}
 .stand b{font-variant-numeric:tabular-nums}
 .stand .tr{grid-column:2/4;height:5px;border-radius:3px;background:var(--line);overflow:hidden;margin-top:-3px}
 .stand .tr u{display:block;height:100%;border-radius:3px}
+.fearkey{display:flex;flex-wrap:wrap;gap:4px 10px;margin-top:8px;font-size:11.5px;color:var(--mute)}
+.fearkey span{display:flex;align-items:center;gap:4px}
+.fearkey i{width:11px;height:11px;border-radius:3px}
 .key{display:flex;flex-direction:column;gap:7px}
 .key>div{display:grid;grid-template-columns:84px minmax(0,1fr);align-items:center;gap:8px}
 .key canvas{width:84px;height:60px}
@@ -152,7 +155,7 @@ button svg{width:30px;height:30px;display:block}
       <canvas id="fx" hidden></canvas>
       <div class="pill" id="pill" hidden></div>
       <div class="chart" id="chart" hidden>
-        <div class="hint">Tap neighbouring tiles to chart the robot's walk. Tap its start to make a loop.</div>
+        <div class="hint">Drag or tap through neighbouring tiles to chart the robot's walk. End on its start to make a loop.</div>
         <button id="undo" aria-label="Undo step" title="Undo step"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14 4 9l5-5"/><path d="M4 9h11a5 5 0 0 1 0 10h-3"/></svg></button>
         <button id="done" class="go" aria-label="Finish route" title="Finish route"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 5 5 9-10"/></svg></button>
       </div>
@@ -295,7 +298,7 @@ function updHen(h,dt){let near=null,nd=1.3;for(const c of crows){if(c.gone||c.z>
  const sp=near?1.1:.45;h.x+=dx/d*Math.min(d,sp*dt);h.y+=dy/d*Math.min(d,sp*dt);h.h+=angD(Math.atan2(dy,dx),h.h)*Math.min(1,dt*8);h.walk+=dt*sp*22}
 function place(r,c,drag){
  if(!inb(r,c)||!canEdit())return;
- if(charting)return drag||chartStep(r,c);
+ if(charting)return drag?chartDrag(r,c):chartStep(r,c);
  if(farmOf(r,c)!==game.team||!usable(r,c))return drag||nope(r,c);
  if(tool.kind==='erase'){if(own[r][c])removeSC(own[r][c]);else setCrop(r,c,null);return changed()}
  if(tool.kind==='crop'){
@@ -316,6 +319,13 @@ function chartStep(r,c){const s=scs.find(x=>x.id===charting),P=s.route,end=P[P.l
  if(at===0&&P.length>=4&&Math.abs(end[0]-r)+Math.abs(end[1]-c)===1){s.loop=true;return endChart()}
  if(at>=0){for(const p of P.splice(at+1))own[p[0]][p[1]]=null;return changed()}
  if(Math.abs(end[0]-r)+Math.abs(end[1]-c)!==1||!usable(r,c)||own[r][c]||farmOf(r,c)!==s.team)return nope(r,c);
+ setCrop(r,c,null);own[r][c]=s.id;P.push([r,c]);changed()}
+/* dragging a robot's walk: step onto free neighbouring tiles, drag back to undo, drag onto the start to close a loop */
+function chartDrag(r,c){const s=scs.find(x=>x.id===charting);if(!s)return;const P=s.route,end=P[P.length-1];
+ if(Math.abs(end[0]-r)+Math.abs(end[1]-c)!==1)return;
+ const prev=P[P.length-2];if(prev&&prev[0]===r&&prev[1]===c){const p=P.pop();own[p[0]][p[1]]=null;return changed()}
+ if(P.length>=4&&P[0][0]===r&&P[0][1]===c){s.loop=true;painting=false;return endChart()}
+ if(!usable(r,c)||own[r][c]||farmOf(r,c)!==s.team)return;
  setCrop(r,c,null);own[r][c]=s.id;P.push([r,c]);changed()}
 function endChart(){const s=scs.find(x=>x.id===charting);charting=null;$('#chart').hidden=true;if(s){s.u=0;s.dir=1}changed()}
 function changed(){regroupHens();renderRail()}
@@ -456,8 +466,8 @@ function updCrow(c,dt){
  case'ground':{c.vx=c.vy=0;zt=c.zl;const cp=crops[c.r][c.c];
   if(!cp||cp.hp<=0){const t=chooseNear(c);if(t&&c.gut<c.cap){setTarget(c,t.r,t.q);c.boost=.3}else takeoff(c);break}
   c.alertT-=dt;if(c.alertT<=0){c.alert=!c.alert;c.alertT=c.alert?(c.slow?.9:.4)+R()*.7:(c.slow?.8:1.4)+R()*(c.slow?1.5:3);if(c.alert)c.look=(R()-.5)*2}
-  if(!c.alert){const p=Math.sin(c.pk);c.pk+=dt*13*(c.slow?.3:1)*(c.rs||1);const s=Math.sin(c.pk);c.peck=Math.max(0,s);c.look*=.9;
-   if(p<.9&&s>=.9){const dmg=3.4*CROPS[cp.t].appeal*c.bold*(.8+R()*.4)*(c.kind===3?2.2:1);cp.hp=Math.max(0,cp.hp-dmg);c.gut+=dmg;c.dmg=(c.dmg||0)+dmg;
+  if(!c.alert){const p=Math.sin(c.pk);c.pk+=dt*15.5*(c.slow?.3:1)*(c.rs||1);const s=Math.sin(c.pk);c.peck=Math.max(0,s);c.look*=.9;
+   if(p<.9&&s>=.9){const dmg=3.4*CROPS[cp.t].appeal*(cp.t==='eggs'?1.8:1)*c.bold*(.8+R()*.4)*(c.kind===3?2.2:1);cp.hp=Math.max(0,cp.hp-dmg);c.gut+=dmg;c.dmg=(c.dmg||0)+dmg;
     const hx=c.x+Math.cos(c.h)*.22,hy=c.y+Math.sin(c.h)*.22;for(let i=0;i<2;i++)parts.push({x:hx,y:hy,z:c.z,vx:(R()-.5)*.8,vy:(R()-.5)*.8,vz:.6+R()*.8,life:.6,col:CROPS[cp.t].color})}}
   else c.peck*=.8;
   c.fed+=dt;c.walkT-=dt;if(c.walkT<=0){c.walkT=c.kind===2?.5+R():1+R()*2.5;const wr=c.kind===2?.75:.55;c.wx=c.c+.5+(R()-.5)*wr;c.wy=c.r+.5+(R()-.5)*wr}
@@ -853,7 +863,14 @@ function draw(){const x=ctx;x.setTransform(1,0,0,1,0,0);x.clearRect(0,0,cv.width
  for(const h of hens)drawHen(x,h,true);
  for(const h of hens)drawHen(x,h,false);
  const ed=canEdit(),T=game.team;
- if(showFear&&ed){const[r0,c0]=FO[T];for(let r=r0;r<r0+N;r++)for(let c=c0;c<c0+N;c++){const f=fearAt(c+.5,r+.5,0).f;if(f>.02){wash(x,c+.5,r+.5,.45,.45,'#c8583f',r*W+c+9000,{a:Math.min(.4,f*.35),layers:1,sq:3,jit:.03,edge:.15})}}}
+ if(showFear&&ed){const[r0,c0]=FO[T];
+  /* clear scare zones: unguarded tiles go grey, guarded ones glow from gold (light) through orange to deep red (overlapping) */
+  for(let r=r0;r<r0+N;r++)for(let c=c0;c<c0+N;c++){if(!usable(r,c))continue;const f=fearAt(c+.5,r+.5,0).f;
+   const col=f<.05?'rgba(40,34,28,.38)':f<.45?'rgba(240,190,60,.55)':f<1?'rgba(232,120,40,.62)':'rgba(196,48,40,.68)';
+   x.fillStyle=col;rr(x,c+.04,r+.04,.92,.92,.14);x.fill()}
+  x.save();x.lineWidth=2.4/S;x.setLineDash([.16,.1]);
+  for(const s of scs){if(s.team!==T)continue;x.strokeStyle=s.size==='R'?'rgba(47,159,176,.95)':'rgba(255,248,232,.95)';x.beginPath();x.arc(s.x,s.y,SC[s.size].r,0,7);x.stroke()}
+  x.restore()}
  if(hover&&ed&&farmOf(hover.r,hover.c)===T&&!flash){x.lineWidth=2/S;x.strokeStyle='rgba(59,50,41,.55)';rr(x,hover.c+.06,hover.r+.06,.88,.88,.12);x.stroke();
   if(usable(hover.r,hover.c)&&tool.kind==='sc'&&!charting){x.setLineDash([.1,.1]);x.strokeStyle='rgba(29,29,27,.35)';x.beginPath();x.arc(hover.c+.5,hover.r+.5,SC[tool.v].r,0,7);x.stroke();x.setLineDash([])}}
  if(flash){const a=1-flash.t/.6;x.fillStyle=`rgba(217,84,59,${.35*a})`;rr(x,flash.c+.035+Math.sin(flash.t*40)*.03*a,flash.r+.035,.93,.93,.14);x.fill()}
@@ -879,13 +896,14 @@ function drawLabels(x){if(cam.w<W)return;x.setTransform(DPR,0,0,DPR,0,0);const f
   x.fillStyle='#3b3229';x.textAlign='left';x.fillText(name,x0+fs*.85,sy);
   if(extra){x.fillStyle='#8d806c';x.fillText(extra,x0+fs*.85+x.measureText(name).width,sy)}}}
 
-/* ---------- vintage film-leader countdown: 5 to 1, then the crows come ---------- */
+/* ---------- vintage film-leader countdown: 3 to 1, then the crows come ---------- */
+const CD=3;
 let audio=null;
 function beep(f,d,v){if(!game.sound)return;try{audio=audio||new(window.AudioContext||window.webkitAudioContext)();const o=audio.createOscillator(),g=audio.createGain();o.type='sine';o.frequency.value=f;g.gain.setValueAtTime(v,audio.currentTime);g.gain.exponentialRampToValueAtTime(.0001,audio.currentTime+d);o.connect(g).connect(audio.destination);o.start();o.stop(audio.currentTime+d)}catch(e){}}
 let scratches=[];
 function drawLeader(t){const x=fctx,w=fx.width,h=fx.height;x.setTransform(1,0,0,1,0,0);x.clearRect(0,0,w,h);
- if(t>=5){const a=Math.max(0,1-(t-5)/.6);x.fillStyle=`rgba(255,255,250,${a*.9})`;x.fillRect(0,0,w,h);return}
- const n=5-Math.floor(t),f=t%1,jx=(R()-.5)*w*.004,jy=(R()-.5)*h*.004,fl=.94+R()*.06;
+ if(t>=CD){const a=Math.max(0,1-(t-CD)/.6);x.fillStyle=`rgba(255,255,250,${a*.9})`;x.fillRect(0,0,w,h);return}
+ const n=CD-Math.floor(t),f=t%1,jx=(R()-.5)*w*.004,jy=(R()-.5)*h*.004,fl=.94+R()*.06;
  x.save();x.translate(jx,jy);
  x.fillStyle=`rgb(${Math.round(150*fl)},${Math.round(160*fl)},${Math.round(144*fl)})`;x.fillRect(-10,-10,w+20,h+20);
  const cx=w/2,cy=h/2,Rr=Math.min(w,h)*.36,a0=-Math.PI/2,a1=a0+f*Math.PI*2;
@@ -960,7 +978,7 @@ function railHTML(){const m=game.mode,L=lvl(),T=game.teams[game.team];let h='';
   <button class="play" data-act="next">I'm ready${ICON.next}</button></section>
   <section><div class="head">Plant</div><div class="group">${Object.keys(CROPS).map(k=>`<button data-act="crop" data-k="${k}" title="${k==='eggs'?'Chickens: paint coop tiles. Every 3 touching tiles get a chicken, which lays an egg on each':CROPS[k].name+', '+CROPS[k].count+' per tile'}"${pr(tool.kind==='crop'&&tool.v===k)}>${cropIcon(k)}<span class="cap">${k==='eggs'?'Chickens':CROPS[k].name}</span></button>`).join('')}</div></section>
   <section><div class="head">Protect</div><div class="group">${Object.entries(SC).map(([k,D])=>`<button class="sc" data-act="sc" data-k="${k}" aria-label="${D.name}" title="${D.name}"${pr(tool.kind==='sc'&&tool.v===k)}>${scIcon(k)}<span class="cap">${D.short}</span></button>`).join('')}</div>
-  <div class="group"><button data-act="erase" title="Clear a tile"${pr(tool.kind==='erase')}>${ICON.erase}<span class="cap">Erase</span></button><button data-act="fear" title="Show where scarecrows reach"${pr(showFear)}>${ICON.fear}<span class="cap">Scare zones</span></button></div></section>
+  <div class="group"><button data-act="erase" title="Clear a tile"${pr(tool.kind==='erase')}>${ICON.erase}<span class="cap">Erase</span></button><button data-act="fear" title="Show where scarecrows reach"${pr(showFear)}>${ICON.fear}<span class="cap">Scare zones</span></button></div>${showFear?`<div class="fearkey"><span><i style="background:rgba(40,34,28,.38)"></i>Open</span><span><i style="background:rgba(240,190,60,.75)"></i>Light</span><span><i style="background:rgba(232,120,40,.8)"></i>Strong</span><span><i style="background:rgba(196,48,40,.85)"></i>Overlap</span></div>`:''}</section>
   <section><div class="head">Robot hawks</div>
    <div class="stepper"><button data-act="hminus" aria-label="One fewer hawk"${T.hawks<=0?' disabled':''}>−</button><div class="hawkct">${hawkIcon(30)}<span>${T.hawks}</span></div><button data-act="hplus" aria-label="One more hawk"${T.hawks>=12?' disabled':''}>+</button></div>
    <div class="hint">Each hawk chases off the hungriest bird on your farm, but wipes out that tile's whole crop.</div></section>
@@ -990,7 +1008,7 @@ $('#done').onclick=()=>endChart();
 $('#undo').onclick=()=>{const s=scs.find(x=>x.id===charting);if(!s)return;if(s.route.length>1){const p=s.route.pop();own[p[0]][p[1]]=null;changed()}else{removeSC(s.id);changed()}};
 
 function tileAt(e){const b=cv.getBoundingClientRect(),k=cam.w/b.width;return{c:Math.floor(cam.x+(e.clientX-b.left)*k),r:Math.floor(cam.y+(e.clientY-b.top)*k)}}
-cv.addEventListener('pointermove',e=>{hover=tileAt(e);if(painting&&(tool.kind==='crop'||tool.kind==='erase')&&!charting){const k=hover.r+','+hover.c;if(k!==lastPaint){lastPaint=k;place(hover.r,hover.c,true)}}});
+cv.addEventListener('pointermove',e=>{hover=tileAt(e);if(painting&&(charting||tool.kind==='crop'||tool.kind==='erase')){const k=hover.r+','+hover.c;if(k!==lastPaint){lastPaint=k;place(hover.r,hover.c,true)}}});
 cv.addEventListener('pointerleave',()=>{hover=null;painting=false});
 cv.addEventListener('pointerdown',e=>{const t=tileAt(e);painting=true;lastPaint=t.r+','+t.c;place(t.r,t.c,false)});
 addEventListener('pointerup',()=>painting=false);
@@ -1007,10 +1025,10 @@ function frame(dt){
  if(camMoving){const k=Math.min(1,dt*6);let done=true;for(const p of['x','y','w']){const d=camT[p]-cam[p];if(Math.abs(d)>.002){cam[p]+=d*k;done=false}else cam[p]=camT[p]}
   S=SZ/cam.w;if(done){camMoving=false;cropAll=true}}
  if(game.mode==='setup'&&game.setupSecs&&!game.paused){game.left-=dt;if(game.left<=0){game.left=0;nextTeam()}}
- if(game.mode==='countdown'){game.cd+=dt;const n=Math.floor(game.cd);if(n!==game.lastN&&game.cd<5){game.lastN=n;beep(n===4?1250:880,.14,.07)}
-  if(game.cd>=5){beep(1600,.35,.09);startRaid();game.mode='raid';renderRail()}
+ if(game.mode==='countdown'){game.cd+=dt;const n=Math.floor(game.cd);if(n!==game.lastN&&game.cd<CD){game.lastN=n;beep(n===CD-1?1250:880,.14,.07)}
+  if(game.cd>=CD){beep(1600,.35,.09);startRaid();game.mode='raid';renderRail()}
   drawLeader(game.cd)}
- if(game.mode==='raid'&&game.cd<5.7){game.cd+=dt;drawLeader(game.cd);if(game.cd>=5.7)$('#fx').hidden=true}
+ if(game.mode==='raid'&&game.cd<CD+.7){game.cd+=dt;drawLeader(game.cd);if(game.cd>=CD+.7)$('#fx').hidden=true}
  let t=dt*(raidOn()?sim.speed:1);while(t>0){const h=Math.min(.02,t);step(h);t-=h}
  hudT-=dt;if(hudT<=0){hudT=.2;updLive()}}
 function loop(now){const dt=Math.min(.05,(now-last)/1000);last=now;if(plot){frame(dt);draw()}requestAnimationFrame(loop)}

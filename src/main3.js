@@ -16,7 +16,14 @@ function draw(){const x=ctx;x.setTransform(1,0,0,1,0,0);x.clearRect(0,0,cv.width
  for(const h of hens)drawHen(x,h,true);
  for(const h of hens)drawHen(x,h,false);
  const ed=canEdit(),T=game.team;
- if(showFear&&ed){const[r0,c0]=FO[T];for(let r=r0;r<r0+N;r++)for(let c=c0;c<c0+N;c++){const f=fearAt(c+.5,r+.5,0).f;if(f>.02){wash(x,c+.5,r+.5,.45,.45,'#c8583f',r*W+c+9000,{a:Math.min(.4,f*.35),layers:1,sq:3,jit:.03,edge:.15})}}}
+ if(showFear&&ed){const[r0,c0]=FO[T];
+  /* clear scare zones: unguarded tiles go grey, guarded ones glow from gold (light) through orange to deep red (overlapping) */
+  for(let r=r0;r<r0+N;r++)for(let c=c0;c<c0+N;c++){if(!usable(r,c))continue;const f=fearAt(c+.5,r+.5,0).f;
+   const col=f<.05?'rgba(40,34,28,.38)':f<.45?'rgba(240,190,60,.55)':f<1?'rgba(232,120,40,.62)':'rgba(196,48,40,.68)';
+   x.fillStyle=col;rr(x,c+.04,r+.04,.92,.92,.14);x.fill()}
+  x.save();x.lineWidth=2.4/S;x.setLineDash([.16,.1]);
+  for(const s of scs){if(s.team!==T)continue;x.strokeStyle=s.size==='R'?'rgba(47,159,176,.95)':'rgba(255,248,232,.95)';x.beginPath();x.arc(s.x,s.y,SC[s.size].r,0,7);x.stroke()}
+  x.restore()}
  if(hover&&ed&&farmOf(hover.r,hover.c)===T&&!flash){x.lineWidth=2/S;x.strokeStyle='rgba(59,50,41,.55)';rr(x,hover.c+.06,hover.r+.06,.88,.88,.12);x.stroke();
   if(usable(hover.r,hover.c)&&tool.kind==='sc'&&!charting){x.setLineDash([.1,.1]);x.strokeStyle='rgba(29,29,27,.35)';x.beginPath();x.arc(hover.c+.5,hover.r+.5,SC[tool.v].r,0,7);x.stroke();x.setLineDash([])}}
  if(flash){const a=1-flash.t/.6;x.fillStyle=`rgba(217,84,59,${.35*a})`;rr(x,flash.c+.035+Math.sin(flash.t*40)*.03*a,flash.r+.035,.93,.93,.14);x.fill()}
@@ -42,13 +49,14 @@ function drawLabels(x){if(cam.w<W)return;x.setTransform(DPR,0,0,DPR,0,0);const f
   x.fillStyle='#3b3229';x.textAlign='left';x.fillText(name,x0+fs*.85,sy);
   if(extra){x.fillStyle='#8d806c';x.fillText(extra,x0+fs*.85+x.measureText(name).width,sy)}}}
 
-/* ---------- vintage film-leader countdown: 5 to 1, then the crows come ---------- */
+/* ---------- vintage film-leader countdown: 3 to 1, then the crows come ---------- */
+const CD=3;
 let audio=null;
 function beep(f,d,v){if(!game.sound)return;try{audio=audio||new(window.AudioContext||window.webkitAudioContext)();const o=audio.createOscillator(),g=audio.createGain();o.type='sine';o.frequency.value=f;g.gain.setValueAtTime(v,audio.currentTime);g.gain.exponentialRampToValueAtTime(.0001,audio.currentTime+d);o.connect(g).connect(audio.destination);o.start();o.stop(audio.currentTime+d)}catch(e){}}
 let scratches=[];
 function drawLeader(t){const x=fctx,w=fx.width,h=fx.height;x.setTransform(1,0,0,1,0,0);x.clearRect(0,0,w,h);
- if(t>=5){const a=Math.max(0,1-(t-5)/.6);x.fillStyle=`rgba(255,255,250,${a*.9})`;x.fillRect(0,0,w,h);return}
- const n=5-Math.floor(t),f=t%1,jx=(R()-.5)*w*.004,jy=(R()-.5)*h*.004,fl=.94+R()*.06;
+ if(t>=CD){const a=Math.max(0,1-(t-CD)/.6);x.fillStyle=`rgba(255,255,250,${a*.9})`;x.fillRect(0,0,w,h);return}
+ const n=CD-Math.floor(t),f=t%1,jx=(R()-.5)*w*.004,jy=(R()-.5)*h*.004,fl=.94+R()*.06;
  x.save();x.translate(jx,jy);
  x.fillStyle=`rgb(${Math.round(150*fl)},${Math.round(160*fl)},${Math.round(144*fl)})`;x.fillRect(-10,-10,w+20,h+20);
  const cx=w/2,cy=h/2,Rr=Math.min(w,h)*.36,a0=-Math.PI/2,a1=a0+f*Math.PI*2;
@@ -123,7 +131,7 @@ function railHTML(){const m=game.mode,L=lvl(),T=game.teams[game.team];let h='';
   <button class="play" data-act="next">I'm ready${ICON.next}</button></section>
   <section><div class="head">Plant</div><div class="group">${Object.keys(CROPS).map(k=>`<button data-act="crop" data-k="${k}" title="${k==='eggs'?'Chickens: paint coop tiles. Every 3 touching tiles get a chicken, which lays an egg on each':CROPS[k].name+', '+CROPS[k].count+' per tile'}"${pr(tool.kind==='crop'&&tool.v===k)}>${cropIcon(k)}<span class="cap">${k==='eggs'?'Chickens':CROPS[k].name}</span></button>`).join('')}</div></section>
   <section><div class="head">Protect</div><div class="group">${Object.entries(SC).map(([k,D])=>`<button class="sc" data-act="sc" data-k="${k}" aria-label="${D.name}" title="${D.name}"${pr(tool.kind==='sc'&&tool.v===k)}>${scIcon(k)}<span class="cap">${D.short}</span></button>`).join('')}</div>
-  <div class="group"><button data-act="erase" title="Clear a tile"${pr(tool.kind==='erase')}>${ICON.erase}<span class="cap">Erase</span></button><button data-act="fear" title="Show where scarecrows reach"${pr(showFear)}>${ICON.fear}<span class="cap">Scare zones</span></button></div></section>
+  <div class="group"><button data-act="erase" title="Clear a tile"${pr(tool.kind==='erase')}>${ICON.erase}<span class="cap">Erase</span></button><button data-act="fear" title="Show where scarecrows reach"${pr(showFear)}>${ICON.fear}<span class="cap">Scare zones</span></button></div>${showFear?`<div class="fearkey"><span><i style="background:rgba(40,34,28,.38)"></i>Open</span><span><i style="background:rgba(240,190,60,.75)"></i>Light</span><span><i style="background:rgba(232,120,40,.8)"></i>Strong</span><span><i style="background:rgba(196,48,40,.85)"></i>Overlap</span></div>`:''}</section>
   <section><div class="head">Robot hawks</div>
    <div class="stepper"><button data-act="hminus" aria-label="One fewer hawk"${T.hawks<=0?' disabled':''}>−</button><div class="hawkct">${hawkIcon(30)}<span>${T.hawks}</span></div><button data-act="hplus" aria-label="One more hawk"${T.hawks>=12?' disabled':''}>+</button></div>
    <div class="hint">Each hawk chases off the hungriest bird on your farm, but wipes out that tile's whole crop.</div></section>
@@ -153,7 +161,7 @@ $('#done').onclick=()=>endChart();
 $('#undo').onclick=()=>{const s=scs.find(x=>x.id===charting);if(!s)return;if(s.route.length>1){const p=s.route.pop();own[p[0]][p[1]]=null;changed()}else{removeSC(s.id);changed()}};
 
 function tileAt(e){const b=cv.getBoundingClientRect(),k=cam.w/b.width;return{c:Math.floor(cam.x+(e.clientX-b.left)*k),r:Math.floor(cam.y+(e.clientY-b.top)*k)}}
-cv.addEventListener('pointermove',e=>{hover=tileAt(e);if(painting&&(tool.kind==='crop'||tool.kind==='erase')&&!charting){const k=hover.r+','+hover.c;if(k!==lastPaint){lastPaint=k;place(hover.r,hover.c,true)}}});
+cv.addEventListener('pointermove',e=>{hover=tileAt(e);if(painting&&(charting||tool.kind==='crop'||tool.kind==='erase')){const k=hover.r+','+hover.c;if(k!==lastPaint){lastPaint=k;place(hover.r,hover.c,true)}}});
 cv.addEventListener('pointerleave',()=>{hover=null;painting=false});
 cv.addEventListener('pointerdown',e=>{const t=tileAt(e);painting=true;lastPaint=t.r+','+t.c;place(t.r,t.c,false)});
 addEventListener('pointerup',()=>painting=false);
@@ -170,10 +178,10 @@ function frame(dt){
  if(camMoving){const k=Math.min(1,dt*6);let done=true;for(const p of['x','y','w']){const d=camT[p]-cam[p];if(Math.abs(d)>.002){cam[p]+=d*k;done=false}else cam[p]=camT[p]}
   S=SZ/cam.w;if(done){camMoving=false;cropAll=true}}
  if(game.mode==='setup'&&game.setupSecs&&!game.paused){game.left-=dt;if(game.left<=0){game.left=0;nextTeam()}}
- if(game.mode==='countdown'){game.cd+=dt;const n=Math.floor(game.cd);if(n!==game.lastN&&game.cd<5){game.lastN=n;beep(n===4?1250:880,.14,.07)}
-  if(game.cd>=5){beep(1600,.35,.09);startRaid();game.mode='raid';renderRail()}
+ if(game.mode==='countdown'){game.cd+=dt;const n=Math.floor(game.cd);if(n!==game.lastN&&game.cd<CD){game.lastN=n;beep(n===CD-1?1250:880,.14,.07)}
+  if(game.cd>=CD){beep(1600,.35,.09);startRaid();game.mode='raid';renderRail()}
   drawLeader(game.cd)}
- if(game.mode==='raid'&&game.cd<5.7){game.cd+=dt;drawLeader(game.cd);if(game.cd>=5.7)$('#fx').hidden=true}
+ if(game.mode==='raid'&&game.cd<CD+.7){game.cd+=dt;drawLeader(game.cd);if(game.cd>=CD+.7)$('#fx').hidden=true}
  let t=dt*(raidOn()?sim.speed:1);while(t>0){const h=Math.min(.02,t);step(h);t-=h}
  hudT-=dt;if(hudT<=0){hudT=.2;updLive()}}
 function loop(now){const dt=Math.min(.05,(now-last)/1000);last=now;if(plot){frame(dt);draw()}requestAnimationFrame(loop)}

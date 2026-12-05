@@ -18,6 +18,7 @@ Once the repo is on GitHub Pages, anyone with the link can run their own game.
    - **Rivals:** Zuckerman's Farm plants a bit of everything with a robot on patrol. Manor Farm chases whatever crop paid best last round. Cold Comfort Farm grows fewer crops behind heavy, overlapping protection.
 2. **Countdown:** a vintage film-leader countdown from 5 to 1.
 3. **Raid:** crows, hooded crows and purple ravens descend on all four farms at once.
+   - **Next wave:** before you plant, the side panel shows how many crows, hooded crows and ravens are coming.
    - **Tastes:** every bird goes for eggs first. Crows then like corn, hooded crows berries, and ravens apples and pears.
    - **Smart birds:** birds weigh each tile's defences, warn each other when one is scared, and grow bolder as a raid drags on.
    - **Ravens:** never scared off and eat the most, but they hunt for weak spots and slow right down inside heavy, overlapping defences.

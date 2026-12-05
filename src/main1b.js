@@ -11,7 +11,7 @@ const lvl=()=>LEVELS[Math.min(ROUNDS,game.round)-1];
 const blank=()=>Array.from({length:W},()=>Array(W).fill(null));
 const usable=(r,c)=>inb(r,c)&&plot.g[r][c]==='soil';
 function pickKind(){const s=lvl().share,u=R();return u<s[0]?1:u<s[0]+s[1]?2:3}
-function camFor(t){if(t<0)return{x:-M,y:-M,w:W+2*M};const[r0,c0]=FO[t];return{x:c0-.6,y:r0-.6,w:N+1.2}}
+function camFor(t){if(t<0)return{x:-M,y:-M,w:W+2*M};const[r0,c0]=FO[t];return{x:c0-1,y:r0-1.4,w:N+2.2}}
 function setCam(t,snap){camT=camFor(t);if(snap){cam={...camT};S=SZ/cam.w;cropAll=true}camMoving=true}
 
 function newPlots(seed){const g=Array.from({length:W},()=>Array(W).fill('path'));
@@ -22,7 +22,11 @@ function newPlots(seed){const g=Array.from({length:W},()=>Array(W).fill('path'))
 
 /* ---------- farm ---------- */
 function teamValue(){const t=[0,0,0,0],by=[{},{},{},{}];for(let r=0;r<W;r++)for(let c=0;c<W;c++){const cp=crops[r][c];if(!cp)continue;const f=farmOf(r,c),v=left(cp);t[f]+=v;by[f][cp.t]=(by[f][cp.t]||0)+v}return{t,by}}
-function flockSize(){let a=0;for(const row of crops)for(const cp of row)if(cp&&cp.hp>0)a+=CROPS[cp.t].appeal;return Math.min(170,Math.round((4+a*.42)*lvl().mult*1.3))}
+/* each wave is announced before planting: its size is set by the round, its mix by the round's shares */
+const WAVE=[52,72,96,120,146];
+function flockSize(){return WAVE[Math.min(ROUNDS,game.round)-1]}
+function waveMix(){const n=flockSize(),s=lvl().share,raw=s.map(v=>v*n),k=raw.map(Math.floor);let left=n-k.reduce((a,b)=>a+b,0);
+ raw.map((v,i)=>[v-k[i],i]).sort((a,b)=>b[0]-a[0]).forEach(([,i])=>{if(left>0&&s[i]>0){k[i]++;left--}});return{1:k[0],2:k[1],3:k[2]}}
 function fearAt(x,y,z){let sum=0,best=0,src=null,n=0;
  for(const s of scs){const D=SC[s.size],reach=D.r*(1-z*.5),dx=x-s.x,dy=y-s.y;if(dx>reach||dx<-reach||dy>reach||dy<-reach)continue;const d=Math.hypot(dx,dy);if(d>=reach)continue;
   const f=D.fear*(1-d/reach)*.62;sum+=f;n++;if(f>best){best=f;src=s}}

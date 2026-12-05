@@ -1,7 +1,7 @@
 const $=q=>document.querySelector(q);
 const cv=$('#cv'),ctx=cv.getContext('2d'),fx=$('#fx'),fctx=fx.getContext('2d');
 const tcv=document.createElement('canvas'),ccv=document.createElement('canvas');
-const N=8,GAP=1,W=2*N+GAP,M=.8,BLOCKED=16,MAXOPEN=3,RAID_LEN=55,CS=.86,ROUNDS=5;
+const N=8,GAP=1,W=2*N+GAP,M=1.2,BLOCKED=16,MAXOPEN=3,RAID_LEN=55,CS=.86,ROUNDS=5;
 /* each crop's market grows every round: $100 in round 1 up to $500 in round 5 */
 const MARKET=()=>100*Math.min(ROUNDS,game.round);
 const FO=[[0,0],[0,N+GAP],[N+GAP,0],[N+GAP,N+GAP]];
@@ -29,7 +29,7 @@ const TASTE={1:{eggs:2.2,corn:1.6,peanuts:1.3,berries:.9,apples:.6,pears:.6},
  2:{eggs:2.2,berries:1.6,apples:1.2,pears:.9,peanuts:.8,corn:.7},
  3:{eggs:2.6,apples:1.5,pears:1.5,peanuts:1.1,corn:.7,berries:.7}};
 const likes=k=>Object.keys(TASTE[k]).sort((a,b)=>TASTE[k][b]-TASTE[k][a]);
-const FARMFONT='"IM Fell English SC","Iowan Old Style",Georgia,serif',TITLEFONT='"Cinzel Decorative","Trajan Pro",Georgia,serif';
+const FARMFONT='600 "Fraunces","Iowan Old Style",Georgia,serif',TITLEFONT='"Cinzel Decorative","Trajan Pro",Georgia,serif';
 const CK={
  1:{name:'Crow',say:'Small and quick. Scared off by scarecrows and robots.',body:'#2a1f36',wing:'#241a30',head:'#2a1f36',tail:'fan',beak:.12,bw:.024,sheen:'rgba(170,130,245,.7)',scale:.85},
  2:{name:'Hooded crow',say:'Grey back, black hood. Hops about, eats slowly near scarecrows.',body:'#c9c3cf',wing:'#221a2b',head:'#1f1828',tail:'fan',beak:.12,bw:.024,sheen:'rgba(160,125,230,.35)',scale:1.02},

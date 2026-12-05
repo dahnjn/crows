@@ -1,7 +1,7 @@
 /* ---------- crows ---------- */
 function mkCrow(x,y,st){const kind=pickKind();return{kind,x,y,z:.95,vx:0,vy:0,h:R()*6.28,st,stT:0,phase:R()*6.28,flapAmt:0,tuck:0,bank:0,seed:R()*10,fear:0,bold:.72+R()*.6,size:(.92+R()*.16)*CK[kind].scale,or:3.5+R()*5,od:R()<.85?1:-1,ct:null,key:null,r:0,c:0,tx:x,ty:y,zl:0,gut:0,cap:(25+R()*25)*lvl().hunger*(kind===3?2:1),fed:0,mem:[],peck:0,pk:R()*6,alert:false,alertT:R()*2,look:0,walkT:0,wx:x,wy:y,boost:0,sat:false,sit:0,fd:[1,0],fdur:1,ex:0,ey:0,gone:false,scout:false,scared:0,quit:2+(R()<.5?1:0),src:null,slow:false,counted:false}}
 /* how much a bird weighs the defences when it picks a tile: ravens hunt for the weakest spots */
-const wary=c=>c.kind===1?2.2:c.kind===2?.8:1.7;
+const wary=c=>c.kind===1?2.4:c.kind===2?1:1.9;
 const want=(c,cp)=>CROPS[cp.t].appeal*(TASTE[c.kind][cp.t]||1);
 /* ravens are never scared off, but heavy overlapping defences slow them right down */
 const ravenSlow=f=>1/(1+Math.max(0,f-.6)*1.6);
@@ -21,7 +21,7 @@ function chooseTarget(c){let best=null,bs=-1e9;const hunger=Math.min(1.2,sim.rt*
  return(!best||(bs<-1&&c.kind!==3))?null:best}
 function chooseNear(c){let best=null,bs=-1e9;const w=wary(c);for(let a=-1;a<=1;a++)for(let b=-1;b<=1;b++){const r=c.r+a,q=c.c+b,cp=crops[r]?.[q];if(!cp||cp.hp<6)continue;
  const s=want(c,cp)*cp.hp/100-(w?fearAt(q+.5,r+.5,0).f*w*1.25:0)-(claims[r*W+q]||0)*.4;if(s>bs){bs=s;best={r,q}}}return bs>0||(best&&c.kind===3)?best:null}
-function commit(c){const t=chooseTarget(c);if(!t){c.fails=(c.fails||0)+1;if(c.fails>=4&&sim.phase==='raid'){depart(c,'off');return}c.ct=1.5+R()*3;if(c.st!=='perch')c.st='circle';else c.sit=1.5+R()*2;return}setTarget(c,t.r,t.q)}
+function commit(c){const t=chooseTarget(c);if(!t){c.fails=(c.fails||0)+1;if(c.fails>=5&&sim.phase==='raid'){depart(c,'off');return}c.ct=1.5+R()*3;if(c.st!=='perch')c.st='circle';else c.sit=1.5+R()*2;return}setTarget(c,t.r,t.q)}
 function takeoff(c){release(c);c.st='circle';c.stT=0;c.ct=1.2+R()*3;c.boost=.7;c.sat=false}
 function depart(c,why){if(c.st==='depart')return;if(raidOn()&&!c.counted){c.counted=true;const o=sim.out[c.kind]||(sim.out[c.kind]={off:0,ate:0});why==='off'?o.off++:o.ate++}
  release(c);c.st='depart';c.stT=0;const a=R()*6.28;c.ex=W/2+Math.cos(a)*(W+4);c.ey=W/2+Math.sin(a)*(W+4);c.boost=.6;c.sat=false}
@@ -37,6 +37,10 @@ function spawnRaid(){const n=flockSize()-crows.length,side=R()*4|0;
   if(side===0){x=b;y=W/2+o}else if(side===1){x=W-b;y=W/2+o}else if(side===2){x=W/2+o;y=b}else{x=W/2+o;y=W-b}
   const c=mkCrow(x,y,'transit');c.vx=(W/2-x)*.25;c.vy=(W/2-y)*.25;crows.push(c)}
  for(const c of crows){c.ct=null;c.scared=0;c.gut=0;c.mem=[];c.counted=false}
+ /* give the flock exactly the announced mix */
+ const mix=waveMix(),bag=[];for(const k of[1,2,3])for(let i=0;i<mix[k];i++)bag.push(k);
+ for(let i=bag.length-1;i>0;i--){const j=R()*(i+1)|0;[bag[i],bag[j]]=[bag[j],bag[i]]}
+ crows=crows.filter(c=>!c.gone).slice(0,bag.length);crows.forEach((c,i)=>{const k=bag[i];if(c.kind!==k){c.size*=CK[k].scale/CK[c.kind].scale;c.cap*=(k===3?2:1)/(c.kind===3?2:1);c.kind=k}});
  sim.k1=crows.filter(c=>c.kind===1).length;sim.thr=Math.max(3,sim.k1*.1)}
 
 const isAir=o=>o.st==='transit'||o.st==='circle'||o.st==='flee'||o.st==='depart'||o.st==='dive'||(o.st==='perch'&&!o.sat);
@@ -68,7 +72,7 @@ function updCrow(c,dt){
   if(!cp||cp.hp<=0){const t=chooseNear(c);if(t&&c.gut<c.cap){setTarget(c,t.r,t.q);c.boost=.3}else takeoff(c);break}
   c.alertT-=dt;if(c.alertT<=0){c.alert=!c.alert;c.alertT=c.alert?(c.slow?.9:.4)+R()*.7:(c.slow?.8:1.4)+R()*(c.slow?1.5:3);if(c.alert)c.look=(R()-.5)*2}
   if(!c.alert){const p=Math.sin(c.pk);c.pk+=dt*13*(c.slow?.3:1)*(c.rs||1);const s=Math.sin(c.pk);c.peck=Math.max(0,s);c.look*=.9;
-   if(p<.9&&s>=.9){const dmg=3*CROPS[cp.t].appeal*c.bold*(.8+R()*.4)*(c.kind===3?2.2:1);cp.hp=Math.max(0,cp.hp-dmg);c.gut+=dmg;c.dmg=(c.dmg||0)+dmg;
+   if(p<.9&&s>=.9){const dmg=3.4*CROPS[cp.t].appeal*c.bold*(.8+R()*.4)*(c.kind===3?2.2:1);cp.hp=Math.max(0,cp.hp-dmg);c.gut+=dmg;c.dmg=(c.dmg||0)+dmg;
     const hx=c.x+Math.cos(c.h)*.22,hy=c.y+Math.sin(c.h)*.22;for(let i=0;i<2;i++)parts.push({x:hx,y:hy,z:c.z,vx:(R()-.5)*.8,vy:(R()-.5)*.8,vz:.6+R()*.8,life:.6,col:CROPS[cp.t].color})}}
   else c.peck*=.8;
   c.fed+=dt;c.walkT-=dt;if(c.walkT<=0){c.walkT=c.kind===2?.5+R():1+R()*2.5;const wr=c.kind===2?.75:.55;c.wx=c.c+.5+(R()-.5)*wr;c.wy=c.r+.5+(R()-.5)*wr}

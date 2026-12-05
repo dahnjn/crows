@@ -34,7 +34,7 @@ function draw(){const x=ctx;x.setTransform(1,0,0,1,0,0);x.clearRect(0,0,cv.width
  if(paperPat){x.setTransform(1,0,0,1,0,0);x.globalCompositeOperation='multiply';x.fillStyle=paperPat;x.fillRect(0,0,cv.width,cv.height);x.globalCompositeOperation='source-over'}}
 /* team names sit in the margins, drawn in screen space so they stay crisp */
 function drawLabels(x){if(cam.w<W)return;x.setTransform(DPR,0,0,DPR,0,0);const fs=Math.max(10,Math.min(14,S*.42));
- x.font=`${Math.round(fs*1.2)}px ${FARMFONT}`;x.textBaseline='middle';
+ x.font=FARMFONT.replace(' ',` ${Math.round(fs*1.15)}px `);x.textBaseline='middle';
  let pct=null;if(raidOn()||game.mode==='results'){const v=teamValue();pct=v.t.map((n,t)=>sim.startTeam&&sim.startTeam[t]?Math.round(n/sim.startTeam[t]*100):null)}
  for(let t=0;t<4;t++){const[r0,c0]=FO[t],wx=c0+N/2,wy=t<2?-M/2:W+M/2,sx=(wx-cam.x)*S,sy=(wy-cam.y)*S;
   const name=game.teams[t].name,extra=pct&&pct[t]!=null?'  '+pct[t]+'%':'',tw=x.measureText(name+extra).width,x0=sx-(tw+fs)/2;
@@ -116,8 +116,7 @@ const ICON={
  next:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"/></svg>'};
 const pr=b=>` aria-pressed="${b}"`;
 function railHTML(){const m=game.mode,L=lvl(),T=game.teams[game.team];let h='';
- if(m==='lobby')h+=`<section><div class="lvl">You against three farms</div></section>`;
- else h+=`<section><div class="head">Round ${game.round} of ${ROUNDS}</div><div class="lvl">${esc(L.name)}</div><div class="lvlbar">${LEVELS.map((_,i)=>`<b class="${i<game.round?'on':''}"></b>`).join('')}</div><div class="hint">${L.say}</div></section>`;
+ if(m!=='lobby')h+=`<section><div class="head">Round ${game.round} of ${ROUNDS}</div><div class="lvl">${esc(L.name)}</div><div class="lvlbar">${LEVELS.map((_,i)=>`<b class="${i<game.round?'on':''}"></b>`).join('')}</div><div class="hint">${L.say}</div></section>`;
  if(m==='setup'){
   h+=`<section class="turn" style="--tc:${TEAMC[game.team]}"><div class="tname"><i></i><span>${esc(T.name)}</span></div>
   <div class="hint">Plant and protect your farm. Your three rivals plant once you're ready.</div>
@@ -133,7 +132,7 @@ function railHTML(){const m=game.mode,L=lvl(),T=game.teams[game.team];let h='';
  if(m==='raid'){const n=SPEEDS.indexOf(sim.speed)+1;h+=`<section><div class="group"><button data-act="speed" title="Speed"><svg viewBox="0 0 24 24" fill="currentColor">${[0,1,2].map(i=>`<path d="M${4+i*6} 7l6 5-6 5z" opacity="${i<n?1:.18}"/>`).join('')}</svg><span class="cap">Speed ${sim.speed}×</span></button></div></section>`}
  if(m!=='lobby'){const live=m==='raid'||m==='countdown';
   h+=`<div class="sep"></div><section><div class="head">${live?'Harvest left':'Money so far'}</div><div class="stand" id="stand">${standHTML()}</div></section>`}
- h+=`<div class="sep"></div><section><div class="head">Crows</div><div class="key">${[1,2,3].map(k=>`<div><canvas data-kind="${k}" width="96" height="72"></canvas><div><b>${CK[k].name}</b><span class="likes" title="Favourite foods, best first">${likes(k).slice(0,3).map(cropIcon).join('')}</span></div></div>`).join('')}</div></section>`;
+ h+=`<div class="sep"></div><section><div class="head">${m==='lobby'?'Crows':m==='raid'||m==='results'?'This wave':'Next wave'}</div><div class="key">${(()=>{const mix=waveMix();return[1,2,3].map(k=>`<div${m!=='lobby'&&!mix[k]?' class="none"':''}><canvas data-kind="${k}" width="168" height="120"></canvas><div><b>${CK[k].name}</b>${m!=='lobby'?`<span class="ct">${mix[k]?mix[k]:'none'}</span>`:''}</div></div>`).join('')})()}</div></section>`;
  return h}
 function standHTML(){const live=game.mode==='raid'&&sim.startTeam;let v=null;if(live)v=teamValue();
  return game.teams.map((T,t)=>{if(live){const p=sim.startTeam[t]?v.t[t]/sim.startTeam[t]:0;return`<div><i style="background:${TEAMC[t]}"></i><span class="farm">${esc(T.name)}</span><b>${Math.round(p*100)}%</b><div class="tr"><u style="width:${p*100}%;background:${TEAMC[t]}"></u></div></div>`}

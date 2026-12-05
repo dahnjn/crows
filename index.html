@@ -5,7 +5,7 @@
 <title>Crows</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@900&family=IM+Fell+English+SC&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@900&family=Fraunces:opsz,wght@9..144,600&display=swap" rel="stylesheet">
 <style>
 /* VOICE a calm painted storybook board game for a class: the board carries the meaning, words name what matters
    IDEA four garden plots painted in watercolour on warm paper, a shared sky, a film-leader countdown before each raid
@@ -68,7 +68,7 @@ button svg{width:30px;height:30px;display:block}
 .ok{background:var(--ink);color:var(--bg);box-shadow:none}
 .ok:hover{box-shadow:none;opacity:.9}
 .turn{border-radius:16px;padding:12px;background:var(--card);box-shadow:inset 0 0 0 2px var(--tc)}
-.tname{display:flex;align-items:center;gap:7px;font:700 15px/1.2 system-ui,sans-serif}
+.tname{display:flex;align-items:center;gap:8px;margin:2px 0 6px;font:700 15px/1.2 system-ui,sans-serif}
 .tname i{width:10px;height:10px;border-radius:50%;background:var(--tc);flex:none}
 .clock{font:700 34px/1 system-ui,sans-serif;font-variant-numeric:tabular-nums;letter-spacing:-.02em;padding:4px 0 2px}
 .clock.low{color:var(--red)}
@@ -85,9 +85,12 @@ button svg{width:30px;height:30px;display:block}
 .stand .tr{grid-column:2/4;height:5px;border-radius:3px;background:var(--line);overflow:hidden;margin-top:-3px}
 .stand .tr u{display:block;height:100%;border-radius:3px}
 .key{display:flex;flex-direction:column;gap:7px}
-.key>div{display:grid;grid-template-columns:48px minmax(0,1fr);align-items:center;gap:7px}
-.key canvas{width:48px;height:36px}
-.key b{display:block;font-size:12px;font-weight:600}
+.key>div{display:grid;grid-template-columns:84px minmax(0,1fr);align-items:center;gap:8px}
+.key canvas{width:84px;height:60px}
+.key .ct{display:block;font:700 22px/1.1 system-ui,sans-serif;color:var(--ink);font-variant-numeric:tabular-nums}
+.key .none{opacity:.4}
+.key .none .ct{font-size:13px;font-weight:600;color:var(--mute)}
+.key b{display:block;font-size:13px;font-weight:600}
 .key span{display:block;font-size:11px;line-height:1.25;color:var(--mute)}
 .chart{position:absolute;left:50%;bottom:16px;transform:translateX(-50%);display:flex;gap:8px;align-items:center}
 .chart .hint{background:rgba(251,246,234,.95);color:#3b3229;border-radius:12px;padding:7px 10px;box-shadow:0 4px 16px rgba(0,0,0,.1);width:190px}
@@ -96,7 +99,7 @@ button svg{width:30px;height:30px;display:block}
 .report{position:absolute;inset:0;display:grid;place-items:center;overflow-y:auto;padding:12px 0;background:rgba(244,236,218,.35)}
 .card{background:#fbf6ea;color:#3b3229;border-radius:20px;box-shadow:0 12px 40px rgba(80,55,20,.2);padding:20px;width:min(430px,calc(100% - 28px));display:flex;flex-direction:column;gap:14px}
 .wordmark{margin:-4px 0 0;font:900 46px/1 "Cinzel Decorative","Trajan Pro",Georgia,serif;letter-spacing:.06em;color:#2a1f36;text-shadow:0 1px 0 rgba(255,255,255,.5)}
-.farm,.tname span,.names input{font-family:"IM Fell English SC","Iowan Old Style",Georgia,serif!important;font-weight:400!important;letter-spacing:.02em}
+.farm,.tname span,.names input{font-family:"Fraunces","Iowan Old Style",Georgia,serif!important;font-weight:600!important;letter-spacing:.005em}
 .tname span{font-size:18px}
 .names input{font-size:16px!important}
 .rivals .farm{font-size:15px}
@@ -164,7 +167,7 @@ button svg{width:30px;height:30px;display:block}
 const $=q=>document.querySelector(q);
 const cv=$('#cv'),ctx=cv.getContext('2d'),fx=$('#fx'),fctx=fx.getContext('2d');
 const tcv=document.createElement('canvas'),ccv=document.createElement('canvas');
-const N=8,GAP=1,W=2*N+GAP,M=.8,BLOCKED=16,MAXOPEN=3,RAID_LEN=55,CS=.86,ROUNDS=5;
+const N=8,GAP=1,W=2*N+GAP,M=1.2,BLOCKED=16,MAXOPEN=3,RAID_LEN=55,CS=.86,ROUNDS=5;
 /* each crop's market grows every round: $100 in round 1 up to $500 in round 5 */
 const MARKET=()=>100*Math.min(ROUNDS,game.round);
 const FO=[[0,0],[0,N+GAP],[N+GAP,0],[N+GAP,N+GAP]];
@@ -192,7 +195,7 @@ const TASTE={1:{eggs:2.2,corn:1.6,peanuts:1.3,berries:.9,apples:.6,pears:.6},
  2:{eggs:2.2,berries:1.6,apples:1.2,pears:.9,peanuts:.8,corn:.7},
  3:{eggs:2.6,apples:1.5,pears:1.5,peanuts:1.1,corn:.7,berries:.7}};
 const likes=k=>Object.keys(TASTE[k]).sort((a,b)=>TASTE[k][b]-TASTE[k][a]);
-const FARMFONT='"IM Fell English SC","Iowan Old Style",Georgia,serif',TITLEFONT='"Cinzel Decorative","Trajan Pro",Georgia,serif';
+const FARMFONT='600 "Fraunces","Iowan Old Style",Georgia,serif',TITLEFONT='"Cinzel Decorative","Trajan Pro",Georgia,serif';
 const CK={
  1:{name:'Crow',say:'Small and quick. Scared off by scarecrows and robots.',body:'#2a1f36',wing:'#241a30',head:'#2a1f36',tail:'fan',beak:.12,bw:.024,sheen:'rgba(170,130,245,.7)',scale:.85},
  2:{name:'Hooded crow',say:'Grey back, black hood. Hops about, eats slowly near scarecrows.',body:'#c9c3cf',wing:'#221a2b',head:'#1f1828',tail:'fan',beak:.12,bw:.024,sheen:'rgba(160,125,230,.35)',scale:1.02},
@@ -241,7 +244,7 @@ const lvl=()=>LEVELS[Math.min(ROUNDS,game.round)-1];
 const blank=()=>Array.from({length:W},()=>Array(W).fill(null));
 const usable=(r,c)=>inb(r,c)&&plot.g[r][c]==='soil';
 function pickKind(){const s=lvl().share,u=R();return u<s[0]?1:u<s[0]+s[1]?2:3}
-function camFor(t){if(t<0)return{x:-M,y:-M,w:W+2*M};const[r0,c0]=FO[t];return{x:c0-.6,y:r0-.6,w:N+1.2}}
+function camFor(t){if(t<0)return{x:-M,y:-M,w:W+2*M};const[r0,c0]=FO[t];return{x:c0-1,y:r0-1.4,w:N+2.2}}
 function setCam(t,snap){camT=camFor(t);if(snap){cam={...camT};S=SZ/cam.w;cropAll=true}camMoving=true}
 
 function newPlots(seed){const g=Array.from({length:W},()=>Array(W).fill('path'));
@@ -252,7 +255,11 @@ function newPlots(seed){const g=Array.from({length:W},()=>Array(W).fill('path'))
 
 /* ---------- farm ---------- */
 function teamValue(){const t=[0,0,0,0],by=[{},{},{},{}];for(let r=0;r<W;r++)for(let c=0;c<W;c++){const cp=crops[r][c];if(!cp)continue;const f=farmOf(r,c),v=left(cp);t[f]+=v;by[f][cp.t]=(by[f][cp.t]||0)+v}return{t,by}}
-function flockSize(){let a=0;for(const row of crops)for(const cp of row)if(cp&&cp.hp>0)a+=CROPS[cp.t].appeal;return Math.min(170,Math.round((4+a*.42)*lvl().mult*1.3))}
+/* each wave is announced before planting: its size is set by the round, its mix by the round's shares */
+const WAVE=[52,72,96,120,146];
+function flockSize(){return WAVE[Math.min(ROUNDS,game.round)-1]}
+function waveMix(){const n=flockSize(),s=lvl().share,raw=s.map(v=>v*n),k=raw.map(Math.floor);let left=n-k.reduce((a,b)=>a+b,0);
+ raw.map((v,i)=>[v-k[i],i]).sort((a,b)=>b[0]-a[0]).forEach(([,i])=>{if(left>0&&s[i]>0){k[i]++;left--}});return{1:k[0],2:k[1],3:k[2]}}
 function fearAt(x,y,z){let sum=0,best=0,src=null,n=0;
  for(const s of scs){const D=SC[s.size],reach=D.r*(1-z*.5),dx=x-s.x,dy=y-s.y;if(dx>reach||dx<-reach||dy>reach||dy<-reach)continue;const d=Math.hypot(dx,dy);if(d>=reach)continue;
   const f=D.fear*(1-d/reach)*.62;sum+=f;n++;if(f>best){best=f;src=s}}
@@ -379,7 +386,7 @@ function planCPUs(){for(let t=0;t<4;t++)if(game.cpu[t])cpuPlan(t)}
 /* ---------- crows ---------- */
 function mkCrow(x,y,st){const kind=pickKind();return{kind,x,y,z:.95,vx:0,vy:0,h:R()*6.28,st,stT:0,phase:R()*6.28,flapAmt:0,tuck:0,bank:0,seed:R()*10,fear:0,bold:.72+R()*.6,size:(.92+R()*.16)*CK[kind].scale,or:3.5+R()*5,od:R()<.85?1:-1,ct:null,key:null,r:0,c:0,tx:x,ty:y,zl:0,gut:0,cap:(25+R()*25)*lvl().hunger*(kind===3?2:1),fed:0,mem:[],peck:0,pk:R()*6,alert:false,alertT:R()*2,look:0,walkT:0,wx:x,wy:y,boost:0,sat:false,sit:0,fd:[1,0],fdur:1,ex:0,ey:0,gone:false,scout:false,scared:0,quit:2+(R()<.5?1:0),src:null,slow:false,counted:false}}
 /* how much a bird weighs the defences when it picks a tile: ravens hunt for the weakest spots */
-const wary=c=>c.kind===1?2.2:c.kind===2?.8:1.7;
+const wary=c=>c.kind===1?2.4:c.kind===2?1:1.9;
 const want=(c,cp)=>CROPS[cp.t].appeal*(TASTE[c.kind][cp.t]||1);
 /* ravens are never scared off, but heavy overlapping defences slow them right down */
 const ravenSlow=f=>1/(1+Math.max(0,f-.6)*1.6);
@@ -399,7 +406,7 @@ function chooseTarget(c){let best=null,bs=-1e9;const hunger=Math.min(1.2,sim.rt*
  return(!best||(bs<-1&&c.kind!==3))?null:best}
 function chooseNear(c){let best=null,bs=-1e9;const w=wary(c);for(let a=-1;a<=1;a++)for(let b=-1;b<=1;b++){const r=c.r+a,q=c.c+b,cp=crops[r]?.[q];if(!cp||cp.hp<6)continue;
  const s=want(c,cp)*cp.hp/100-(w?fearAt(q+.5,r+.5,0).f*w*1.25:0)-(claims[r*W+q]||0)*.4;if(s>bs){bs=s;best={r,q}}}return bs>0||(best&&c.kind===3)?best:null}
-function commit(c){const t=chooseTarget(c);if(!t){c.fails=(c.fails||0)+1;if(c.fails>=4&&sim.phase==='raid'){depart(c,'off');return}c.ct=1.5+R()*3;if(c.st!=='perch')c.st='circle';else c.sit=1.5+R()*2;return}setTarget(c,t.r,t.q)}
+function commit(c){const t=chooseTarget(c);if(!t){c.fails=(c.fails||0)+1;if(c.fails>=5&&sim.phase==='raid'){depart(c,'off');return}c.ct=1.5+R()*3;if(c.st!=='perch')c.st='circle';else c.sit=1.5+R()*2;return}setTarget(c,t.r,t.q)}
 function takeoff(c){release(c);c.st='circle';c.stT=0;c.ct=1.2+R()*3;c.boost=.7;c.sat=false}
 function depart(c,why){if(c.st==='depart')return;if(raidOn()&&!c.counted){c.counted=true;const o=sim.out[c.kind]||(sim.out[c.kind]={off:0,ate:0});why==='off'?o.off++:o.ate++}
  release(c);c.st='depart';c.stT=0;const a=R()*6.28;c.ex=W/2+Math.cos(a)*(W+4);c.ey=W/2+Math.sin(a)*(W+4);c.boost=.6;c.sat=false}
@@ -415,6 +422,10 @@ function spawnRaid(){const n=flockSize()-crows.length,side=R()*4|0;
   if(side===0){x=b;y=W/2+o}else if(side===1){x=W-b;y=W/2+o}else if(side===2){x=W/2+o;y=b}else{x=W/2+o;y=W-b}
   const c=mkCrow(x,y,'transit');c.vx=(W/2-x)*.25;c.vy=(W/2-y)*.25;crows.push(c)}
  for(const c of crows){c.ct=null;c.scared=0;c.gut=0;c.mem=[];c.counted=false}
+ /* give the flock exactly the announced mix */
+ const mix=waveMix(),bag=[];for(const k of[1,2,3])for(let i=0;i<mix[k];i++)bag.push(k);
+ for(let i=bag.length-1;i>0;i--){const j=R()*(i+1)|0;[bag[i],bag[j]]=[bag[j],bag[i]]}
+ crows=crows.filter(c=>!c.gone).slice(0,bag.length);crows.forEach((c,i)=>{const k=bag[i];if(c.kind!==k){c.size*=CK[k].scale/CK[c.kind].scale;c.cap*=(k===3?2:1)/(c.kind===3?2:1);c.kind=k}});
  sim.k1=crows.filter(c=>c.kind===1).length;sim.thr=Math.max(3,sim.k1*.1)}
 
 const isAir=o=>o.st==='transit'||o.st==='circle'||o.st==='flee'||o.st==='depart'||o.st==='dive'||(o.st==='perch'&&!o.sat);
@@ -446,7 +457,7 @@ function updCrow(c,dt){
   if(!cp||cp.hp<=0){const t=chooseNear(c);if(t&&c.gut<c.cap){setTarget(c,t.r,t.q);c.boost=.3}else takeoff(c);break}
   c.alertT-=dt;if(c.alertT<=0){c.alert=!c.alert;c.alertT=c.alert?(c.slow?.9:.4)+R()*.7:(c.slow?.8:1.4)+R()*(c.slow?1.5:3);if(c.alert)c.look=(R()-.5)*2}
   if(!c.alert){const p=Math.sin(c.pk);c.pk+=dt*13*(c.slow?.3:1)*(c.rs||1);const s=Math.sin(c.pk);c.peck=Math.max(0,s);c.look*=.9;
-   if(p<.9&&s>=.9){const dmg=3*CROPS[cp.t].appeal*c.bold*(.8+R()*.4)*(c.kind===3?2.2:1);cp.hp=Math.max(0,cp.hp-dmg);c.gut+=dmg;c.dmg=(c.dmg||0)+dmg;
+   if(p<.9&&s>=.9){const dmg=3.4*CROPS[cp.t].appeal*c.bold*(.8+R()*.4)*(c.kind===3?2.2:1);cp.hp=Math.max(0,cp.hp-dmg);c.gut+=dmg;c.dmg=(c.dmg||0)+dmg;
     const hx=c.x+Math.cos(c.h)*.22,hy=c.y+Math.sin(c.h)*.22;for(let i=0;i<2;i++)parts.push({x:hx,y:hy,z:c.z,vx:(R()-.5)*.8,vy:(R()-.5)*.8,vz:.6+R()*.8,life:.6,col:CROPS[cp.t].color})}}
   else c.peck*=.8;
   c.fed+=dt;c.walkT-=dt;if(c.walkT<=0){c.walkT=c.kind===2?.5+R():1+R()*2.5;const wr=c.kind===2?.75:.55;c.wx=c.c+.5+(R()-.5)*wr;c.wy=c.r+.5+(R()-.5)*wr}
@@ -860,7 +871,7 @@ function draw(){const x=ctx;x.setTransform(1,0,0,1,0,0);x.clearRect(0,0,cv.width
  if(paperPat){x.setTransform(1,0,0,1,0,0);x.globalCompositeOperation='multiply';x.fillStyle=paperPat;x.fillRect(0,0,cv.width,cv.height);x.globalCompositeOperation='source-over'}}
 /* team names sit in the margins, drawn in screen space so they stay crisp */
 function drawLabels(x){if(cam.w<W)return;x.setTransform(DPR,0,0,DPR,0,0);const fs=Math.max(10,Math.min(14,S*.42));
- x.font=`${Math.round(fs*1.2)}px ${FARMFONT}`;x.textBaseline='middle';
+ x.font=FARMFONT.replace(' ',` ${Math.round(fs*1.15)}px `);x.textBaseline='middle';
  let pct=null;if(raidOn()||game.mode==='results'){const v=teamValue();pct=v.t.map((n,t)=>sim.startTeam&&sim.startTeam[t]?Math.round(n/sim.startTeam[t]*100):null)}
  for(let t=0;t<4;t++){const[r0,c0]=FO[t],wx=c0+N/2,wy=t<2?-M/2:W+M/2,sx=(wx-cam.x)*S,sy=(wy-cam.y)*S;
   const name=game.teams[t].name,extra=pct&&pct[t]!=null?'  '+pct[t]+'%':'',tw=x.measureText(name+extra).width,x0=sx-(tw+fs)/2;
@@ -942,8 +953,7 @@ const ICON={
  next:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"/></svg>'};
 const pr=b=>` aria-pressed="${b}"`;
 function railHTML(){const m=game.mode,L=lvl(),T=game.teams[game.team];let h='';
- if(m==='lobby')h+=`<section><div class="lvl">You against three farms</div></section>`;
- else h+=`<section><div class="head">Round ${game.round} of ${ROUNDS}</div><div class="lvl">${esc(L.name)}</div><div class="lvlbar">${LEVELS.map((_,i)=>`<b class="${i<game.round?'on':''}"></b>`).join('')}</div><div class="hint">${L.say}</div></section>`;
+ if(m!=='lobby')h+=`<section><div class="head">Round ${game.round} of ${ROUNDS}</div><div class="lvl">${esc(L.name)}</div><div class="lvlbar">${LEVELS.map((_,i)=>`<b class="${i<game.round?'on':''}"></b>`).join('')}</div><div class="hint">${L.say}</div></section>`;
  if(m==='setup'){
   h+=`<section class="turn" style="--tc:${TEAMC[game.team]}"><div class="tname"><i></i><span>${esc(T.name)}</span></div>
   <div class="hint">Plant and protect your farm. Your three rivals plant once you're ready.</div>
@@ -959,7 +969,7 @@ function railHTML(){const m=game.mode,L=lvl(),T=game.teams[game.team];let h='';
  if(m==='raid'){const n=SPEEDS.indexOf(sim.speed)+1;h+=`<section><div class="group"><button data-act="speed" title="Speed"><svg viewBox="0 0 24 24" fill="currentColor">${[0,1,2].map(i=>`<path d="M${4+i*6} 7l6 5-6 5z" opacity="${i<n?1:.18}"/>`).join('')}</svg><span class="cap">Speed ${sim.speed}×</span></button></div></section>`}
  if(m!=='lobby'){const live=m==='raid'||m==='countdown';
   h+=`<div class="sep"></div><section><div class="head">${live?'Harvest left':'Money so far'}</div><div class="stand" id="stand">${standHTML()}</div></section>`}
- h+=`<div class="sep"></div><section><div class="head">Crows</div><div class="key">${[1,2,3].map(k=>`<div><canvas data-kind="${k}" width="96" height="72"></canvas><div><b>${CK[k].name}</b><span class="likes" title="Favourite foods, best first">${likes(k).slice(0,3).map(cropIcon).join('')}</span></div></div>`).join('')}</div></section>`;
+ h+=`<div class="sep"></div><section><div class="head">${m==='lobby'?'Crows':m==='raid'||m==='results'?'This wave':'Next wave'}</div><div class="key">${(()=>{const mix=waveMix();return[1,2,3].map(k=>`<div${m!=='lobby'&&!mix[k]?' class="none"':''}><canvas data-kind="${k}" width="168" height="120"></canvas><div><b>${CK[k].name}</b>${m!=='lobby'?`<span class="ct">${mix[k]?mix[k]:'none'}</span>`:''}</div></div>`).join('')})()}</div></section>`;
  return h}
 function standHTML(){const live=game.mode==='raid'&&sim.startTeam;let v=null;if(live)v=teamValue();
  return game.teams.map((T,t)=>{if(live){const p=sim.startTeam[t]?v.t[t]/sim.startTeam[t]:0;return`<div><i style="background:${TEAMC[t]}"></i><span class="farm">${esc(T.name)}</span><b>${Math.round(p*100)}%</b><div class="tr"><u style="width:${p*100}%;background:${TEAMC[t]}"></u></div></div>`}

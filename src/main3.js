@@ -1,0 +1,183 @@
+
+/* ---------- board drawing ---------- */
+function tf(x){x.setTransform(DPR*S,0,0,DPR*S,-cam.x*DPR*S,-cam.y*DPR*S)}
+function renderCrops(){const x=ccv.getContext('2d');
+ if(cropAll){x.setTransform(1,0,0,1,0,0);x.clearRect(0,0,ccv.width,ccv.height);tf(x);
+  for(let r=0;r<W;r++)for(let c=0;c<W;c++){const cp=crops[r][c];if(cp)drawCrop(x,r,c,cp)}cropAll=false;dirtyT.clear();return}
+ if(!dirtyT.size)return;tf(x);
+ for(const k of dirtyT){const r=k/W|0,c=k%W;x.save();x.beginPath();x.rect(c,r,1,1);x.clip();x.clearRect(c,r,1,1);const cp=crops[r][c];if(cp)drawCrop(x,r,c,cp);x.restore()}
+ dirtyT.clear()}
+
+function draw(){const x=ctx;x.setTransform(1,0,0,1,0,0);x.clearRect(0,0,cv.width,cv.height);
+ if(camMoving){const wv=camFor(-1),k=S/(SZ/wv.w);x.setTransform(k,0,0,k,(wv.x-cam.x)*S*DPR,(wv.y-cam.y)*S*DPR);x.drawImage(terrFor(wv),0,0)}else x.drawImage(terrFor(cam),0,0);
+ tf(x);for(const s of scs)drawFootprint(x,s);
+ if(camMoving){const r0=Math.max(0,Math.floor(cam.y)),c0=Math.max(0,Math.floor(cam.x)),r1=Math.min(W,Math.ceil(cam.y+cam.w)),c1=Math.min(W,Math.ceil(cam.x+cam.w));for(let r=r0;r<r1;r++)for(let c=c0;c<c1;c++){const cp=crops[r][c];if(cp)drawCrop(x,r,c,cp)}}
+ else{renderCrops();x.setTransform(1,0,0,1,0,0);x.drawImage(ccv,0,0);tf(x)}
+ for(const h of hens)drawHen(x,h,true);
+ for(const h of hens)drawHen(x,h,false);
+ const ed=canEdit(),T=game.team;
+ if(showFear&&ed){const[r0,c0]=FO[T];for(let r=r0;r<r0+N;r++)for(let c=c0;c<c0+N;c++){const f=fearAt(c+.5,r+.5,0).f;if(f>.02){wash(x,c+.5,r+.5,.45,.45,'#c8583f',r*W+c+9000,{a:Math.min(.4,f*.35),layers:1,sq:3,jit:.03,edge:.15})}}}
+ if(hover&&ed&&farmOf(hover.r,hover.c)===T&&!flash){x.lineWidth=2/S;x.strokeStyle='rgba(59,50,41,.55)';rr(x,hover.c+.06,hover.r+.06,.88,.88,.12);x.stroke();
+  if(usable(hover.r,hover.c)&&tool.kind==='sc'&&!charting){x.setLineDash([.1,.1]);x.strokeStyle='rgba(29,29,27,.35)';x.beginPath();x.arc(hover.c+.5,hover.r+.5,SC[tool.v].r,0,7);x.stroke();x.setLineDash([])}}
+ if(flash){const a=1-flash.t/.6;x.fillStyle=`rgba(217,84,59,${.35*a})`;rr(x,flash.c+.035+Math.sin(flash.t*40)*.03*a,flash.r+.035,.93,.93,.14);x.fill()}
+ for(const s of scs)drawSC(x,s);
+ for(const s of scs)drawBadge(x,s);
+ for(const b of blasts){const a=1-b.t/1.2;x.fillStyle=`rgba(217,84,59,${.4*a})`;rr(x,b.c+.035,b.r+.035,.93,.93,.14);x.fill()}
+ for(const p of parts){x.globalAlpha=Math.min(1,p.life*2);x.fillStyle=p.col;x.beginPath();x.arc(p.x,p.y-p.z*.3,.025,0,7);x.fill()}x.globalAlpha=1;
+ drawLabels(x);tf(x);
+ const live=crows.slice().sort((a,b)=>a.z-b.z);
+ for(const c of live)drawCrow(x,c,true);
+ for(const c of live)drawCrow(x,c,false);
+ for(const g of rings){const a=1-g.t/.8;x.strokeStyle=`rgba(29,29,27,${a*.4})`;x.lineWidth=1.5/S;x.beginPath();x.arc(g.x,g.y,.2+g.t*1.6,0,7);x.stroke()}
+ for(const h of hawks)drawHawk(x,h,true);
+ for(const h of hawks)drawHawk(x,h,false);
+ if(paperPat){x.setTransform(1,0,0,1,0,0);x.globalCompositeOperation='multiply';x.fillStyle=paperPat;x.fillRect(0,0,cv.width,cv.height);x.globalCompositeOperation='source-over'}}
+/* team names sit in the margins, drawn in screen space so they stay crisp */
+function drawLabels(x){if(cam.w<W)return;x.setTransform(DPR,0,0,DPR,0,0);const fs=Math.max(10,Math.min(14,S*.42));
+ x.font=`700 ${fs}px system-ui,-apple-system,"Segoe UI",sans-serif`;x.textBaseline='middle';
+ let pct=null;if(raidOn()||game.mode==='results'){const v=teamValue();pct=v.t.map((n,t)=>sim.startTeam&&sim.startTeam[t]?Math.round(n/sim.startTeam[t]*100):null)}
+ for(let t=0;t<4;t++){const[r0,c0]=FO[t],wx=c0+N/2,wy=t<2?-M/2:W+M/2,sx=(wx-cam.x)*S,sy=(wy-cam.y)*S;
+  const name=game.teams[t].name,extra=pct&&pct[t]!=null?'  '+pct[t]+'%':'',tw=x.measureText(name+extra).width,x0=sx-(tw+fs)/2;
+  x.fillStyle=TEAMC[t];x.beginPath();x.arc(x0+fs*.3,sy,fs*.3,0,7);x.fill();
+  x.fillStyle='#3b3229';x.textAlign='left';x.fillText(name,x0+fs*.85,sy);
+  if(extra){x.fillStyle='#8d806c';x.fillText(extra,x0+fs*.85+x.measureText(name).width,sy)}}}
+
+/* ---------- vintage film-leader countdown: 5 to 1, then the crows come ---------- */
+let audio=null;
+function beep(f,d,v){if(!game.sound)return;try{audio=audio||new(window.AudioContext||window.webkitAudioContext)();const o=audio.createOscillator(),g=audio.createGain();o.type='sine';o.frequency.value=f;g.gain.setValueAtTime(v,audio.currentTime);g.gain.exponentialRampToValueAtTime(.0001,audio.currentTime+d);o.connect(g).connect(audio.destination);o.start();o.stop(audio.currentTime+d)}catch(e){}}
+let scratches=[];
+function drawLeader(t){const x=fctx,w=fx.width,h=fx.height;x.setTransform(1,0,0,1,0,0);x.clearRect(0,0,w,h);
+ if(t>=5){const a=Math.max(0,1-(t-5)/.6);x.fillStyle=`rgba(255,255,250,${a*.9})`;x.fillRect(0,0,w,h);return}
+ const n=5-Math.floor(t),f=t%1,jx=(R()-.5)*w*.004,jy=(R()-.5)*h*.004,fl=.94+R()*.06;
+ x.save();x.translate(jx,jy);
+ x.fillStyle=`rgb(${Math.round(150*fl)},${Math.round(160*fl)},${Math.round(144*fl)})`;x.fillRect(-10,-10,w+20,h+20);
+ const cx=w/2,cy=h/2,Rr=Math.min(w,h)*.36,a0=-Math.PI/2,a1=a0+f*Math.PI*2;
+ x.fillStyle='rgba(40,48,38,.22)';x.beginPath();x.moveTo(cx,cy);x.arc(cx,cy,Math.hypot(w,h),a0,a1);x.closePath();x.fill();
+ x.strokeStyle='rgba(38,44,36,.85)';x.lineWidth=Math.max(1.5,w*.004);
+ x.beginPath();x.moveTo(0,cy);x.lineTo(w,cy);x.moveTo(cx,0);x.lineTo(cx,h);x.stroke();
+ x.beginPath();x.moveTo(cx,cy);x.lineTo(cx+Math.cos(a1)*Math.hypot(w,h),cy+Math.sin(a1)*Math.hypot(w,h));x.stroke();
+ x.strokeStyle='rgba(250,250,244,.95)';x.lineWidth=Math.max(2,w*.011);
+ x.beginPath();x.arc(cx,cy,Rr,0,7);x.stroke();x.beginPath();x.arc(cx,cy,Rr*.84,0,7);x.stroke();
+ x.fillStyle='rgba(58,68,56,.96)';x.font=`700 ${Math.round(Rr*1.25)}px Futura,"Century Gothic","Avenir Next","Trebuchet MS",sans-serif`;x.textAlign='center';x.textBaseline='middle';x.fillText(String(n),cx,cy+Rr*.06);
+ for(let i=0;i<260;i++){const px=R()*w,py=R()*h,s=R()*w*.003+.5;x.fillStyle=R()<.5?`rgba(20,24,18,${R()*.35})`:`rgba(255,255,245,${R()*.3})`;x.fillRect(px,py,s,s)}
+ if(R()<.12||!scratches.length)scratches=Array.from({length:1+(R()*3|0)},()=>({x:R()*w,a:.15+R()*.3,wd:.5+R()*1.5}));
+ for(const s of scratches){x.strokeStyle=`rgba(240,240,230,${s.a})`;x.lineWidth=s.wd;x.beginPath();x.moveTo(s.x,0);x.lineTo(s.x+(R()-.5)*4,h);x.stroke()}
+ if(R()<.25){x.fillStyle='rgba(20,22,18,.5)';x.beginPath();x.arc(R()*w,R()*h,R()*w*.008+1,0,7);x.fill()}
+ const g=x.createRadialGradient(cx,cy,Math.min(w,h)*.3,cx,cy,Math.hypot(w,h)*.55);g.addColorStop(0,'rgba(0,0,0,0)');g.addColorStop(1,'rgba(10,12,8,.5)');x.fillStyle=g;x.fillRect(-10,-10,w+20,h+20);
+ x.restore()}
+
+/* ---------- game flow ---------- */
+function setMode(m){game.mode=m;hover=null;
+ if(m==='setup'){game.left=game.setupSecs;game.paused=false;tool={kind:'crop',v:'corn'};setCam(game.team)}
+ else setCam(-1);
+ $('#report').hidden=!['lobby','results','final'].includes(m);
+ if(m==='lobby')$('#report').innerHTML=lobbyCard();
+ if(m==='results')$('#report').innerHTML=resultsCard();
+ if(m==='final')$('#report').innerHTML=finalCard();
+ $('#report').querySelectorAll('svg').forEach(s=>s.setAttribute('aria-hidden','true'));
+ $('#fx').hidden=m!=='countdown';renderRail()}
+function nextTeam(){if(charting)endChart();let t=game.team+1;while(t<4&&game.cpu[t])t++;if(t<4){game.team=t;setMode('setup')}else{planCPUs();setMode('ready')}}
+function firstHuman(){return Math.max(0,game.cpu.indexOf(false))}
+function releaseCrows(){if(!anyCrops()){const g=$('#go');if(g){g.classList.remove('nudge');void g.offsetWidth;g.classList.add('nudge')}return}game.cd=0;game.lastN=0;setMode('countdown')}
+function replantAll(){for(const row of crops)for(const cp of row)if(cp){cp.hp=100;cp.b=-1}regroupHens();cropAll=true;hawks=[]}
+function startGame(){for(let t=0;t<4;t++)clearFarm(t);game.round=1;game.team=firstHuman();game.rounds=[];game.teams.forEach(T=>{T.total=0;T.last=0;T.hawks=0});sim.phase='idle';sim.startTeam=null;hawks=[];setMode('setup')}
+function act(a,el){
+ switch(a){
+ case'start':startGame();break;
+ case'newfields':newPlots('FIELD-'+String(1000+(R()*9000|0)));samplePlan(0);planCPUs();break;
+ case'sound':game.sound=!game.sound;el.textContent=game.sound?'On':'Off';el.setAttribute('aria-pressed',game.sound);break;
+ case'pause':game.paused=!game.paused;renderRail();break;
+ case'next':nextTeam();break;
+ case'crop':pick('crop',el.dataset.k);break;
+ case'sc':pick('sc',el.dataset.k);break;
+ case'erase':pick('erase',null);break;
+ case'fear':showFear=!showFear;renderRail();break;
+ case'hminus':{const T=game.teams[game.team];if(T.hawks>0)T.hawks--;renderRail();break}
+ case'hplus':{const T=game.teams[game.team];if(T.hawks<12)T.hawks++;renderRail();break}
+ case'sample':samplePlan(game.team);renderRail();break;
+ case'clear':clearFarm(game.team);renderRail();break;
+ case'release':releaseCrows();break;
+ case'speed':sim.speed=SPEEDS[(SPEEDS.indexOf(sim.speed)+1)%3];renderRail();break;
+ case'nextround':game.round++;game.team=firstHuman();replantAll();sim.startTeam=null;setMode('setup');break;
+ case'final':setMode('final');break;
+ case'newgame':game.teams.forEach(T=>{T.total=0;T.last=0;T.hawks=0});game.rounds=[];game.round=1;sim.startTeam=null;replantAll();setMode('lobby');break;
+ }}
+function pick(kind,v){if(charting)endChart();tool={kind,v};renderRail()}
+
+/* ---------- rail ---------- */
+const SPEEDS=[1,2,4];
+const ICON={
+ erase:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="m4 15 9-9 6 6-7 7H7z"/><path d="m9 10 6 6M12 19h8"/></svg>',
+ fear:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="8" stroke-dasharray="3 2.4"/><circle cx="12" cy="12" r="3" fill="currentColor" stroke="none" opacity=".35"/></svg>',
+ sample:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 3v4M12 17v4M3 12h4M17 12h4M6 6l2.5 2.5M15.5 15.5 18 18M6 18l2.5-2.5M15.5 8.5 18 6"/></svg>',
+ clear:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M5 7h14M10 7V5h4v2M7 7l1 12h8l1-12"/></svg>',
+ play:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 4.5v15a1 1 0 0 0 1.5.86l12.5-7.5a1 1 0 0 0 0-1.72L8.5 3.64A1 1 0 0 0 7 4.5Z"/></svg>',
+ pause:'<svg viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg>',
+ next:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"/></svg>'};
+const pr=b=>` aria-pressed="${b}"`;
+function railHTML(){const m=game.mode,L=lvl(),T=game.teams[game.team];let h='';
+ if(m==='lobby')h+=`<section><div class="head">Crows</div><div class="lvl">You against three farms</div><div class="hint">Name your farm on the board, then start.</div></section>`;
+ else h+=`<section><div class="head">Round ${game.round} of ${ROUNDS}</div><div class="lvl">${esc(L.name)}</div><div class="lvlbar">${LEVELS.map((_,i)=>`<b class="${i<game.round?'on':''}"></b>`).join('')}</div><div class="hint">${L.say}</div></section>`;
+ if(m==='setup'){
+  h+=`<section class="turn" style="--tc:${TEAMC[game.team]}"><div class="tname"><i></i><span>${esc(T.name)}</span></div>
+  <div class="hint">Plant and protect your farm. Your three rivals plant once you're ready.</div>
+  <button class="play" data-act="next">I'm ready${ICON.next}</button></section>
+  <section><div class="head">Plant</div><div class="group">${Object.keys(CROPS).map(k=>`<button data-act="crop" data-k="${k}" title="${k==='eggs'?'Chickens: paint coop tiles. Every 3 touching tiles get a chicken, which lays an egg on each':CROPS[k].name+', '+CROPS[k].count+' per tile'}"${pr(tool.kind==='crop'&&tool.v===k)}>${cropIcon(k)}<span class="cap">${k==='eggs'?'Chickens':CROPS[k].name}</span></button>`).join('')}</div></section>
+  <section><div class="head">Protect</div><div class="group">${Object.entries(SC).map(([k,D])=>`<button class="sc" data-act="sc" data-k="${k}" aria-label="${D.name}" title="${D.name}"${pr(tool.kind==='sc'&&tool.v===k)}>${scIcon(k)}<span class="cap">${D.short}</span></button>`).join('')}</div>
+  <div class="group"><button data-act="erase" title="Clear a tile"${pr(tool.kind==='erase')}>${ICON.erase}<span class="cap">Erase</span></button><button data-act="fear" title="Show where scarecrows reach"${pr(showFear)}>${ICON.fear}<span class="cap">Scare zones</span></button></div></section>
+  <section><div class="head">Robot hawks</div>
+   <div class="stepper"><button data-act="hminus" aria-label="One fewer hawk"${T.hawks<=0?' disabled':''}>−</button><div class="hawkct">${hawkIcon(30)}<span>${T.hawks}</span></div><button data-act="hplus" aria-label="One more hawk"${T.hawks>=12?' disabled':''}>+</button></div>
+   <div class="hint">Each hawk chases off the hungriest bird on your farm, but wipes out that tile's whole crop.</div></section>
+  <section><div class="head">Your farm</div><div class="group"><button data-act="sample" title="Load a sample farm">${ICON.sample}<span class="cap">Sample</span></button><button data-act="clear" title="Clear your farm">${ICON.clear}<span class="cap">Clear</span></button></div></section>`}
+ if(m==='ready'||m==='countdown')h+=`<section><div class="hint">Your rivals have planted. Look over their farms, then release the crows.</div><button class="play" id="go" data-act="release"${m==='countdown'?' disabled':''}>${ICON.play}Release crows</button></section>`;
+ if(m==='raid'){const n=SPEEDS.indexOf(sim.speed)+1;h+=`<section><div class="group"><button data-act="speed" title="Speed"><svg viewBox="0 0 24 24" fill="currentColor">${[0,1,2].map(i=>`<path d="M${4+i*6} 7l6 5-6 5z" opacity="${i<n?1:.18}"/>`).join('')}</svg><span class="cap">Speed ${sim.speed}×</span></button></div></section>`}
+ if(m!=='lobby'){const live=m==='raid'||m==='countdown';
+  h+=`<div class="sep"></div><section><div class="head">${live?'Harvest left':'Money so far'}</div><div class="stand" id="stand">${standHTML()}</div></section>`}
+ h+=`<div class="sep"></div><section><div class="head">Crows</div><div class="key">${[1,2,3].map(k=>`<div><canvas data-kind="${k}" width="96" height="72"></canvas><div><b>${CK[k].name}</b><span>${CK[k].say}</span></div></div>`).join('')}</div></section>`;
+ return h}
+function standHTML(){const live=game.mode==='raid'&&sim.startTeam;let v=null;if(live)v=teamValue();
+ return game.teams.map((T,t)=>{if(live){const p=sim.startTeam[t]?v.t[t]/sim.startTeam[t]:0;return`<div><i style="background:${TEAMC[t]}"></i><span>${esc(T.name)}</span><b>${Math.round(p*100)}%</b><div class="tr"><u style="width:${p*100}%;background:${TEAMC[t]}"></u></div></div>`}
+  return`<div><i style="background:${TEAMC[t]}"></i><span>${esc(T.name)}</span><b>${money(T.total)}</b></div>`}).join('')}
+function renderRail(){const el=$('#rail');el.innerHTML=railHTML();el.querySelectorAll('svg').forEach(s=>s.setAttribute('aria-hidden','true'));el.querySelectorAll('canvas[data-kind]').forEach(c=>drawCrowIcon(c,+c.dataset.kind));updLive()}
+function updLive(){const m=game.mode,p=$('#pill');
+ const ck=$('#clock');if(ck&&game.setupSecs){ck.textContent=fmt(game.left);ck.classList.toggle('low',game.left<=10)}
+ if(m==='raid'){const s=$('#stand');if(s)s.innerHTML=standHTML()}
+ if(m==='setup'){p.hidden=false;p.innerHTML=`<div class="pr"><i style="background:${TEAMC[game.team]}"></i><span>${esc(game.teams[game.team].name)}</span>${game.setupSecs?`<b class="${game.left<=10?'low':''}">${game.paused?'Paused':fmt(game.left)}</b>`:''}</div>`}
+ else if(m==='raid'){p.hidden=false;p.innerHTML=`<div class="pr"><span>Round ${game.round} · ${esc(lvl().name)}</span></div><div class="bar"><u style="width:${Math.min(100,sim.rt/RAID_LEN*100)}%"></u></div>`}
+ else if(m==='ready'){p.hidden=false;p.innerHTML=`<div class="pr"><span>Round ${game.round} · ${esc(lvl().name)} is coming</span></div>`}
+ else p.hidden=true}
+
+$('#rail').addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(b&&!b.disabled)act(b.dataset.act,b)});
+$('#report').addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(b&&!b.disabled)act(b.dataset.act,b)});
+$('#report').addEventListener('input',e=>{const i=e.target.dataset.name;if(i==null)return;game.teams[+i].name=e.target.value.trim()||TEAMNAMES[+i]});
+$('#done').onclick=()=>endChart();
+$('#undo').onclick=()=>{const s=scs.find(x=>x.id===charting);if(!s)return;if(s.route.length>1){const p=s.route.pop();own[p[0]][p[1]]=null;changed()}else{removeSC(s.id);changed()}};
+
+function tileAt(e){const b=cv.getBoundingClientRect(),k=cam.w/b.width;return{c:Math.floor(cam.x+(e.clientX-b.left)*k),r:Math.floor(cam.y+(e.clientY-b.top)*k)}}
+cv.addEventListener('pointermove',e=>{hover=tileAt(e);if(painting&&(tool.kind==='crop'||tool.kind==='erase')&&!charting){const k=hover.r+','+hover.c;if(k!==lastPaint){lastPaint=k;place(hover.r,hover.c,true)}}});
+cv.addEventListener('pointerleave',()=>{hover=null;painting=false});
+cv.addEventListener('pointerdown',e=>{const t=tileAt(e);painting=true;lastPaint=t.r+','+t.c;place(t.r,t.c,false)});
+addEventListener('pointerup',()=>painting=false);
+
+function resize(){const st=$('#stage'),narrow=innerWidth<=820,cs=getComputedStyle(st);let sz;
+ if(narrow)sz=st.clientWidth-parseFloat(cs.paddingLeft)-parseFloat(cs.paddingRight);else sz=Math.min(st.clientWidth-40,st.clientHeight-40);
+ sz=Math.max(280,Math.floor(sz));if(sz===SZ&&cv.width>300)return;SZ=sz;DPR=Math.min(2,devicePixelRatio||1);S=SZ/cam.w;
+ for(const c of[cv,tcv,ccv,fx]){c.width=Math.round(sz*DPR);c.height=Math.round(sz*DPR)}cv.style.width=cv.style.height=fx.style.width=fx.style.height=sz+'px';
+ renderTerrain();cropAll=true}
+const ro=new ResizeObserver(resize);ro.observe($('#stage'));
+
+let last=performance.now(),hudT=0;
+function frame(dt){
+ if(camMoving){const k=Math.min(1,dt*6);let done=true;for(const p of['x','y','w']){const d=camT[p]-cam[p];if(Math.abs(d)>.002){cam[p]+=d*k;done=false}else cam[p]=camT[p]}
+  S=SZ/cam.w;if(done){camMoving=false;cropAll=true}}
+ if(game.mode==='setup'&&game.setupSecs&&!game.paused){game.left-=dt;if(game.left<=0){game.left=0;nextTeam()}}
+ if(game.mode==='countdown'){game.cd+=dt;const n=Math.floor(game.cd);if(n!==game.lastN&&game.cd<5){game.lastN=n;beep(n===4?1250:880,.14,.07)}
+  if(game.cd>=5){beep(1600,.35,.09);startRaid();game.mode='raid';renderRail()}
+  drawLeader(game.cd)}
+ if(game.mode==='raid'&&game.cd<5.7){game.cd+=dt;drawLeader(game.cd);if(game.cd>=5.7)$('#fx').hidden=true}
+ let t=dt*(raidOn()?sim.speed:1);while(t>0){const h=Math.min(.02,t);step(h);t-=h}
+ hudT-=dt;if(hudT<=0){hudT=.2;updLive()}}
+function loop(now){const dt=Math.min(.05,(now-last)/1000);last=now;if(plot){frame(dt);draw()}requestAnimationFrame(loop)}
+
+makePaper();makeSky();if(skyURL){document.body.style.backgroundImage=`url(${skyURL})`;document.body.style.backgroundSize='cover';document.body.style.backgroundAttachment='fixed'}else if(paperURL)document.body.style.backgroundImage=`url(${paperURL})`;newPlots('FIELD-0417');samplePlan(0);planCPUs();resize();setMode('lobby');
+requestAnimationFrame(loop);

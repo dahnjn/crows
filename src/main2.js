@@ -1,0 +1,96 @@
+
+function step(dt){
+ sim.t+=dt;sim.cx=W/2+Math.sin(sim.t*.13)*2;sim.cy=W/2+Math.cos(sim.t*.11)*2;
+ if(raidOn())sim.rt+=dt;
+ if(flash){flash.t+=dt;if(flash.t>.6)flash=null}
+ const gc=sim.gc;gc.fill(0);for(const c of crows)if(c.st==='ground'&&c.key!=null)gc[c.key]++;
+ if(sim.phase==='arrive'&&sim.rt>3.5){pickScouts();sim.phase='scout'}
+ else if(sim.phase==='scout'){sim.scoutT+=dt;const sc=crows.filter(c=>c.scout&&!c.gone);
+  if(sc.some(c=>c.fed>2.2)||sim.rt>15){sim.phase='raid';sim.raidAt=sim.rt}
+  else if(sim.scoutT>5&&sc.every(c=>c.st==='circle'||c.st==='flee'||c.st==='perch'||c.st==='depart')){sc.forEach(c=>c.scout=false);pickScouts()}}
+ else if(sim.phase==='raid'){let lf=0;for(const row of crops)for(const cp of row)if(cp&&cp.hp>5)lf++;
+  for(let f=0;f<4;f++)if(!sim.spookF[f]&&sim.alarmF[f]>=sim.thr){sim.spookF[f]=1;
+   for(const c of crows)if(!c.gone&&c.kind!==3&&(c.st==='ground'||c.st==='dive'||(c.st==='perch'&&c.sat))&&farmOf(c.r,c.c)===f){takeoff(c);c.ct=.4+R()}}
+  if(sim.rt>RAID_LEN||!lf||crows.every(c=>c.st==='depart')){sim.phase='depart';for(const c of crows)if(!c.gone&&c.st!=='depart')depart(c,'time')}}
+ else if(sim.phase==='depart'&&crows.every(c=>c.gone)){sim.phase='done';endRound()}
+ for(const s of scs)updSC(s,dt);
+ for(const h of hens)updHen(h,dt);
+ for(const hk of hawks)updHawk(hk,dt);for(const b of blasts)b.t+=dt;blasts=blasts.filter(b=>b.t<1.2);
+ for(const c of crows)if(!c.gone)updCrow(c,dt);
+ crows=crows.filter(c=>!c.gone);
+ for(const p of parts){p.x+=p.vx*dt;p.y+=p.vy*dt;p.vz-=4*dt;p.z=Math.max(0,p.z+p.vz*dt*.3);p.life-=dt}parts=parts.filter(p=>p.life>0);
+ for(const g of rings)g.t+=dt;rings=rings.filter(g=>g.t<.8);
+ for(let r=0;r<W;r++)for(let c=0;c<W;c++){const cp=crops[r][c];if(cp){const b=stage(cp);if(b!==cp.b){cp.b=b;dirtyT.add(r*W+c)}}}}
+
+/* ---------- robot hawks: each team's own, guarding only its own farm ---------- */
+function mkHawk(team,i,n){const[r0,c0]=FO[team],x=c0+N/2+(i-(n-1)/2)*.7,hy=team<2?-M-1.4:W+M+1.4;
+ return{team,x,y:hy+(team<2?-R():R()),z:1,vx:0,vy:0,h:team<2?Math.PI/2:-Math.PI/2,home:x,hy,tgt:null,tr:0,tc:0,tt:0,ang:R()*6.28,phase:R()*6.28,cool:i*.3}}
+const threat=c=>c.st==='ground'||(c.st==='dive'&&c.z<.55&&Math.hypot(c.tx-c.x,c.ty-c.y)<.9);
+function hawkTarget(hk){let best=null,bs=-1;
+ for(const c of crows){if(c.gone||!threat(c)||farmOf(c.r,c.c)!==hk.team)continue;const cp=crops[c.r]?.[c.c];if(!cp||cp.hp<=0)continue;
+  if(hawks.some(o=>o!==hk&&o.tgt&&o.tr===c.r&&o.tc===c.c))continue;
+  const s=(c.dmg||0)+c.gut*.01+R()*.01;if(s>bs){bs=s;best=c}}
+ return best}
+function strike(hk){const r=hk.tr,q=hk.tc,cp=crops[r][q];
+ if(cp&&cp.hp>0){cp.hp=0;sim.strikes[hk.team]++;
+  for(let i=0;i<18;i++)parts.push({x:q+.5+(R()-.5)*.6,y:r+.5+(R()-.5)*.6,z:.1,vx:(R()-.5)*2.6,vy:(R()-.5)*2.6,vz:1+R()*1.5,life:.9,col:CROPS[cp.t].color})}
+ blasts.push({r,c:q,t:0});rings.push({x:q+.5,y:r+.5,t:0});
+ for(const c of crows){if(c.gone||c.st==='depart'||c.z>.7)continue;
+  if(Math.abs(c.x-q-.5)<.8&&Math.abs(c.y-r-.5)<.8){depart(c,'off');c.boost=1;sim.alarmF[hk.team]+=2;
+   for(const o of crows)if(o!==c&&o.kind===1&&!o.gone&&Math.hypot(o.x-c.x,o.y-c.y)<2.5)o.fear+=.5}}}
+function updHawk(hk,dt){hk.cool=Math.max(0,hk.cool-dt);const active=sim.phase==='raid'&&sim.rt>sim.raidAt+5;let tx,ty,tz=1,sp=4.4;
+ const[r0,c0]=FO[hk.team];
+ if(hk.tgt&&!(crops[hk.tr][hk.tc]?.hp>0))hk.tgt=null;
+ if(!hk.tgt&&active&&hk.cool<=0){const c=hawkTarget(hk);if(c){hk.tgt=c;hk.tr=c.r;hk.tc=c.c;hk.tt=0}}
+ if(hk.tgt){hk.tt+=dt;tx=hk.tc+.5;ty=hk.tr+.5;const d=Math.hypot(tx-hk.x,ty-hk.y);tz=Math.min(1,d*.4);sp=d<1.2?3.2:5.4;
+  if(d<.16&&hk.z<.3){strike(hk);hk.tgt=null;hk.cool=3}}
+ else if(active){hk.ang+=dt*.55;tx=c0+N/2+Math.cos(hk.ang)*2.8;ty=r0+N/2+Math.sin(hk.ang)*2.8}
+ else{tx=hk.home;ty=hk.hy+(hk.team<2?-.8:.8)}
+ const dx=tx-hk.x,dy=ty-hk.y,d=Math.hypot(dx,dy)||1,v=Math.min(sp,d*3);
+ hk.vx+=(dx/d*v-hk.vx)*Math.min(1,dt*5);hk.vy+=(dy/d*v-hk.vy)*Math.min(1,dt*5);hk.x+=hk.vx*dt;hk.y+=hk.vy*dt;
+ hk.z+=(tz-hk.z)*Math.min(1,dt*5);
+ if(Math.hypot(hk.vx,hk.vy)>.2)hk.h+=angD(Math.atan2(hk.vy,hk.vx),hk.h)*Math.min(1,dt*8);
+ hk.phase+=dt*(hk.tgt&&hk.z<.6?2:7)}
+
+function pickScouts(){sim.scoutT=0;for(const c of crows.filter(c=>c.st==='circle').sort((a,b)=>b.bold-a.bold).slice(0,4)){c.scout=true;c.fed=0;const t=chooseTarget(c);if(t)setTarget(c,t.r,t.q)}}
+
+function anyCrops(){return crops.some(row=>row.some(Boolean))}
+function startRaid(){if(raidOn())return;if(charting)endChart();
+ claims={};sim.phase='arrive';sim.rt=0;sim.flees=0;sim.alarmF=[0,0,0,0];sim.spookF=[0,0,0,0];sim.quit=0;sim.full=0;sim.out={};sim.strikes=[0,0,0,0];scs.forEach(s=>s.scares=0);
+ hawks=[];game.teams.forEach((T,t)=>{for(let i=0;i<T.hawks;i++)hawks.push(mkHawk(t,i,T.hawks))});blasts=[];
+ const v=teamValue();sim.startTeam=v.t;sim.grown={};for(const row of crops)for(const cp of row)if(cp)sim.grown[cp.t]=1;
+ sim.flock=flockSize();spawnRaid()}
+
+/* ---------- market: each crop's pot ($100 times the round) is split over every piece harvested across all four farms ---------- */
+function endRound(){const v=teamValue(),Q={},price={};
+ for(const k in CROPS){Q[k]=v.by.reduce((a,b)=>a+(b[k]||0),0);price[k]=Q[k]?MARKET()/Q[k]:0}
+ const rev=v.by.map(by=>Object.keys(CROPS).reduce((a,k)=>a+(by[k]||0)*price[k],0));
+ const saved=v.t.map((n,t)=>sim.startTeam[t]?n/sim.startTeam[t]:0);
+ game.teams.forEach((T,t)=>{T.last=rev[t];T.total+=rev[t]});
+ game.rounds.push({round:game.round,pot:MARKET(),level:lvl().name,Q,price,rev,saved,by:v.by,strikes:sim.strikes.slice()});
+ for(let i=0;i<5;i++)crows.push(mkCrow(W/2+(R()-.5)*14,-M-2-R()*3,'transit'));
+ setMode('results')}
+function resultsCard(){const g=game.rounds[game.rounds.length-1],last=game.round>=ROUNDS;
+ const crops_=Object.keys(CROPS).filter(k=>sim.grown[k]);
+ const mk=crops_.map(k=>`<tr><td><span class="nm">${cropIcon(k)}${CROPS[k].name}</span></td><td>${g.Q[k]}</td><td>${g.Q[k]?'$'+g.price[k].toFixed(2):'none left'}</td></tr>`).join('');
+ const best=Math.max(...g.rev);
+ const tm=game.teams.map((T,t)=>`<tr><td><span class="nm"><i style="background:${TEAMC[t]}"></i>${esc(T.name)}</span></td><td>${Math.round(g.saved[t]*100)}%</td><td class="${g.rev[t]===best&&best>0?'win':''}">${money(g.rev[t])}</td><td>${money(T.total)}</td></tr>`).join('');
+ return`<div class="card"><div><h3>Round ${g.round} of ${ROUNDS}</h3><h2>${esc(g.level)}: the market</h2></div>
+ <p>Each crop's market pays out ${money(g.pot)} this round, split over every piece harvested on all four farms. Fewer pieces means a higher price.</p>
+ <table><tr><th>Crop</th><th>Harvested</th><th>Price each</th></tr>${mk||'<tr><td colspan="3">Nothing was grown.</td></tr>'}</table>
+ <table><tr><th>Team</th><th>Saved</th><th>This round</th><th>Total</th></tr>${tm}</table>
+ <div class="acts"><button class="txt ok" data-act="${last?'final':'nextround'}">${last?'Final standings':'Next round'} <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"/></svg></button></div></div>`}
+function finalCard(){const order=game.teams.map((T,t)=>t).sort((a,b)=>game.teams[b].total-game.teams[a].total);
+ const head=game.rounds.map(g=>`<th>R${g.round}</th>`).join('');
+ const rows=order.map((t,i)=>`<tr><td><span class="nm"><i style="background:${TEAMC[t]}"></i>${esc(game.teams[t].name)}</span></td>${game.rounds.map(g=>`<td>${money(g.rev[t])}</td>`).join('')}<td class="${i===0?'win':''}">${money(game.teams[t].total)}</td></tr>`).join('');
+ const w=game.teams[order[0]];
+ return`<div class="card"><div><h3>Final standings</h3><h2>${esc(w.name)} wins with ${money(w.total)}</h2></div>
+ <table><tr><th>Team</th>${head}<th>Total</th></tr>${rows}</table>
+ <div class="acts"><button class="txt ok" data-act="newgame">New game</button></div></div>`}
+function lobbyCard(){const t=game.setupSecs;
+ return`<div class="card"><div><h3>New game</h3><h2>Crows</h2></div>
+ <p>Your farm sits beside three rival farms run by the computer. Plant and protect yours, then watch the crows raid all four. Five raids, each harder than the last. The market rewards crops your rivals didn't grow much of.</p>
+ <div class="names${game.cpu.filter(x=>!x).length===1?' one':''}">${[0,1,2,3].filter(i=>!game.cpu[i]).map(i=>`<label><i style="background:${TEAMC[i]}"></i><input data-name="${i}" maxlength="18" value="${esc(game.teams[i].name)}" aria-label="Farm ${i+1} name"></label>`).join('')}</div>
+ <div class="rivals">${[1,2,3].filter(i=>game.cpu[i]).map(i=>`<div><i style="background:${TEAMC[i]}"></i><b>${esc(game.teams[i].name)}</b><span>${CPU[i].say}</span></div>`).join('')}</div>
+ <div class="opt"><span>Countdown sound</span><button class="txt" data-act="sound" aria-pressed="${game.sound}">${game.sound?'On':'Off'}</button></div>
+ <div class="acts"><button class="txt" data-act="newfields">New fields</button><button class="txt ok" data-act="start">Start game</button></div></div>`}

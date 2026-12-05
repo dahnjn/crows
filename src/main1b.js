@@ -2,7 +2,7 @@
 /* ---------- state ---------- */
 let hens=[],henId=1,plot=null,crops=[],own=[],scs=[],crows=[],parts=[],rings=[],claims={},scId=1,charting=null,flash=null,hawks=[],blasts=[];
 let sim={phase:'idle',t:0,rt:0,cx:W/2,cy:W/2,speed:1,scoutT:0,flees:0,alarmF:[0,0,0,0],spookF:[0,0,0,0],quit:0,full:0,out:{},gc:new Int16Array(W*W)};
-const TEAMNAMES=['Your Farm','Rook Farm','Magpie Farm','Bramble Farm'];
+const TEAMNAMES=['Your Farm',"Zuckerman's Farm",'Manor Farm','Cold Comfort Farm'];
 const defTeams=()=>TEAMNAMES.map(name=>({name,hawks:0,total:0,last:0}));
 let game={mode:'lobby',round:1,team:0,cpu:[false,true,true,true],setupSecs:0,left:0,paused:false,cd:0,sound:true,teams:defTeams(),rounds:[]};
 let tool={kind:'crop',v:'corn'},hover=null,showFear=false,cropAll=true,dirtyT=new Set(),painting=false,lastPaint=null;
@@ -22,7 +22,7 @@ function newPlots(seed){const g=Array.from({length:W},()=>Array(W).fill('path'))
 
 /* ---------- farm ---------- */
 function teamValue(){const t=[0,0,0,0],by=[{},{},{},{}];for(let r=0;r<W;r++)for(let c=0;c<W;c++){const cp=crops[r][c];if(!cp)continue;const f=farmOf(r,c),v=left(cp);t[f]+=v;by[f][cp.t]=(by[f][cp.t]||0)+v}return{t,by}}
-function flockSize(){let a=0;for(const row of crops)for(const cp of row)if(cp&&cp.hp>0)a+=CROPS[cp.t].appeal;return Math.min(150,Math.round((4+a*.42)*lvl().mult))}
+function flockSize(){let a=0;for(const row of crops)for(const cp of row)if(cp&&cp.hp>0)a+=CROPS[cp.t].appeal;return Math.min(170,Math.round((4+a*.42)*lvl().mult*1.3))}
 function fearAt(x,y,z){let sum=0,best=0,src=null,n=0;
  for(const s of scs){const D=SC[s.size],reach=D.r*(1-z*.5),dx=x-s.x,dy=y-s.y;if(dx>reach||dx<-reach||dy>reach||dy<-reach)continue;const d=Math.hypot(dx,dy);if(d>=reach)continue;
   const f=D.fear*(1-d/reach)*.62;sum+=f;n++;if(f>best){best=f;src=s}}

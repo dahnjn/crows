@@ -74,7 +74,7 @@ function resultsCard(){const g=game.rounds[game.rounds.length-1],last=game.round
  const crops_=Object.keys(CROPS).filter(k=>sim.grown[k]);
  const mk=crops_.map(k=>`<tr><td><span class="nm">${cropIcon(k)}${CROPS[k].name}</span></td><td>${g.Q[k]}</td><td>${g.Q[k]?'$'+g.price[k].toFixed(2):'none left'}</td></tr>`).join('');
  const best=Math.max(...g.rev);
- const tm=game.teams.map((T,t)=>`<tr><td><span class="nm"><i style="background:${TEAMC[t]}"></i>${esc(T.name)}</span></td><td>${Math.round(g.saved[t]*100)}%</td><td class="${g.rev[t]===best&&best>0?'win':''}">${money(g.rev[t])}</td><td>${money(T.total)}</td></tr>`).join('');
+ const tm=game.teams.map((T,t)=>`<tr><td><span class="nm farm"><i style="background:${TEAMC[t]}"></i>${esc(T.name)}</span></td><td>${Math.round(g.saved[t]*100)}%</td><td class="${g.rev[t]===best&&best>0?'win':''}">${money(g.rev[t])}</td><td>${money(T.total)}</td></tr>`).join('');
  return`<div class="card"><div><h3>Round ${g.round} of ${ROUNDS}</h3><h2>${esc(g.level)}: the market</h2></div>
  <p>Each crop's market pays out ${money(g.pot)} this round, split over every piece harvested on all four farms. Fewer pieces means a higher price.</p>
  <table><tr><th>Crop</th><th>Harvested</th><th>Price each</th></tr>${mk||'<tr><td colspan="3">Nothing was grown.</td></tr>'}</table>
@@ -82,15 +82,15 @@ function resultsCard(){const g=game.rounds[game.rounds.length-1],last=game.round
  <div class="acts"><button class="txt ok" data-act="${last?'final':'nextround'}">${last?'Final standings':'Next round'} <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"/></svg></button></div></div>`}
 function finalCard(){const order=game.teams.map((T,t)=>t).sort((a,b)=>game.teams[b].total-game.teams[a].total);
  const head=game.rounds.map(g=>`<th>R${g.round}</th>`).join('');
- const rows=order.map((t,i)=>`<tr><td><span class="nm"><i style="background:${TEAMC[t]}"></i>${esc(game.teams[t].name)}</span></td>${game.rounds.map(g=>`<td>${money(g.rev[t])}</td>`).join('')}<td class="${i===0?'win':''}">${money(game.teams[t].total)}</td></tr>`).join('');
+ const rows=order.map((t,i)=>`<tr><td><span class="nm farm"><i style="background:${TEAMC[t]}"></i>${esc(game.teams[t].name)}</span></td>${game.rounds.map(g=>`<td>${money(g.rev[t])}</td>`).join('')}<td class="${i===0?'win':''}">${money(game.teams[t].total)}</td></tr>`).join('');
  const w=game.teams[order[0]];
- return`<div class="card"><div><h3>Final standings</h3><h2>${esc(w.name)} wins with ${money(w.total)}</h2></div>
+ return`<div class="card"><div><h3>Final standings</h3><h2><span class="farm">${esc(w.name)}</span> wins with ${money(w.total)}</h2></div>
  <table><tr><th>Team</th>${head}<th>Total</th></tr>${rows}</table>
  <div class="acts"><button class="txt ok" data-act="newgame">New game</button></div></div>`}
 function lobbyCard(){const t=game.setupSecs;
- return`<div class="card"><div><h3>New game</h3><h2>Crows</h2></div>
+ return`<div class="card"><h1 class="wordmark">Crows</h1>
  <p>Your farm sits beside three rival farms run by the computer. Plant and protect yours, then watch the crows raid all four. Five raids, each harder than the last. The market rewards crops your rivals didn't grow much of.</p>
  <div class="names${game.cpu.filter(x=>!x).length===1?' one':''}">${[0,1,2,3].filter(i=>!game.cpu[i]).map(i=>`<label><i style="background:${TEAMC[i]}"></i><input data-name="${i}" maxlength="18" value="${esc(game.teams[i].name)}" aria-label="Farm ${i+1} name"></label>`).join('')}</div>
- <div class="rivals">${[1,2,3].filter(i=>game.cpu[i]).map(i=>`<div><i style="background:${TEAMC[i]}"></i><b>${esc(game.teams[i].name)}</b><span>${CPU[i].say}</span></div>`).join('')}</div>
+ <div class="rivals">${[1,2,3].filter(i=>game.cpu[i]).map(i=>`<div><i style="background:${TEAMC[i]}"></i><b class="farm">${esc(game.teams[i].name)}</b></div>`).join('')}</div>
  <div class="opt"><span>Countdown sound</span><button class="txt" data-act="sound" aria-pressed="${game.sound}">${game.sound?'On':'Off'}</button></div>
  <div class="acts"><button class="txt" data-act="newfields">New fields</button><button class="txt ok" data-act="start">Start game</button></div></div>`}

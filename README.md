@@ -15,9 +15,12 @@ Once the repo is on GitHub Pages, anyone with the link can run their own game.
    - **Chickens:** paint coop tiles. Every 3 touching coop tiles hold one chicken, which lays an egg on each of its tiles.
    - **Protection:** small, medium and large scarecrows, and robots that walk a route you chart. A single scarecrow is weak, and overlapping scarecrows protect far more.
    - **Robot hawks:** each farm can add hawks that guard only its own farm.
-   - **Rivals:** Rook Farm plants a bit of everything with a robot on patrol. Magpie Farm chases whatever crop paid best last round. Bramble Farm grows fewer crops behind heavy, overlapping protection.
+   - **Rivals:** Zuckerman's Farm plants a bit of everything with a robot on patrol. Manor Farm chases whatever crop paid best last round. Cold Comfort Farm grows fewer crops behind heavy, overlapping protection.
 2. **Countdown:** a vintage film-leader countdown from 5 to 1.
-3. **Raid:** crows, hooded crows and purple ravens descend on all four farms at once. Ravens ignore scarecrows.
+3. **Raid:** crows, hooded crows and purple ravens descend on all four farms at once.
+   - **Tastes:** every bird goes for eggs first. Crows then like corn, hooded crows berries, and ravens apples and pears.
+   - **Smart birds:** birds weigh each tile's defences, warn each other when one is scared, and grow bolder as a raid drags on.
+   - **Ravens:** never scared off and eat the most, but they hunt for weak spots and slow right down inside heavy, overlapping defences.
 4. **Market:**
    - **Pot:** each crop has a pot of $100 × the round number, so $100 in round 1 up to $500 in round 5.
    - **Price:** the pot is divided by every piece of that crop harvested across all four farms, so crops your rivals didn't grow much of pay more.
@@ -49,7 +52,7 @@ python3 src/build.py
 | File | What it holds |
 |---|---|
 | `head.html` | Page layout and styles |
-| `main1.js` | Crops, scarecrows, crow types, raid levels, market pot |
+| `main1.js` | Crops, scarecrows, crow types and their food tastes, raid levels, market pot |
 | `plotgen.js` | Random farm layouts: rocks, trees, ponds |
 | `main1b.js` | Planting, chickens, scarecrow placement, sample plans |
 | `cpu.js` | The three computer farms and how each one plans |

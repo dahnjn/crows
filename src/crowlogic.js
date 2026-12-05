@@ -1,8 +1,9 @@
 /* ---------- crows ---------- */
 function mkCrow(x,y,st){const kind=pickKind();return{kind,x,y,z:.95,vx:0,vy:0,h:R()*6.28,st,stT:0,phase:R()*6.28,flapAmt:0,tuck:0,bank:0,seed:R()*10,fear:0,bold:.72+R()*.6,size:(.92+R()*.16)*CK[kind].scale,or:3.5+R()*5,od:R()<.85?1:-1,ct:null,key:null,r:0,c:0,tx:x,ty:y,zl:0,gut:0,cap:(25+R()*25)*lvl().hunger*(kind===3?2:1),fed:0,mem:[],peck:0,pk:R()*6,alert:false,alertT:R()*2,look:0,walkT:0,wx:x,wy:y,boost:0,sat:false,sit:0,fd:[1,0],fdur:1,ex:0,ey:0,gone:false,scout:false,scared:0,quit:2+(R()<.5?1:0),src:null,slow:false,counted:false}}
 /* how much a bird weighs the defences when it picks a tile: ravens hunt for the weakest spots */
-const wary=c=>c.kind===1?2.4:c.kind===2?1:1.9;
-const want=(c,cp)=>CROPS[cp.t].appeal*(TASTE[c.kind][cp.t]||1);
+const wary=c=>c.kind===1?2.6:c.kind===2?2:2.2;
+/* no food preference: every crop looks the same, so the only question is how well it's guarded */
+const want=(c,cp)=>1;
 /* ravens are never scared off, but heavy overlapping defences slow them right down */
 const ravenSlow=f=>1/(1+Math.max(0,f-.6)*1.6);
 function release(c){if(c.key!=null){claims[c.key]=Math.max(0,(claims[c.key]||0)-1);c.key=null}}

@@ -23,7 +23,7 @@ function newPlots(seed){const g=Array.from({length:W},()=>Array(W).fill('path'))
 /* ---------- farm ---------- */
 function teamValue(){const t=[0,0,0,0],by=[{},{},{},{}];for(let r=0;r<W;r++)for(let c=0;c<W;c++){const cp=crops[r][c];if(!cp)continue;const f=farmOf(r,c),v=left(cp);t[f]+=v;by[f][cp.t]=(by[f][cp.t]||0)+v}return{t,by}}
 /* each wave is announced before planting: its size is set by the round, its mix by the round's shares */
-const WAVE=[52,72,96,120,146];
+const WAVE=[96,112,128,160,204];
 function flockSize(){return WAVE[Math.min(ROUNDS,game.round)-1]}
 function waveMix(){const n=flockSize(),s=lvl().share,raw=s.map(v=>v*n),k=raw.map(Math.floor);let left=n-k.reduce((a,b)=>a+b,0);
  raw.map((v,i)=>[v-k[i],i]).sort((a,b)=>b[0]-a[0]).forEach(([,i])=>{if(left>0&&s[i]>0){k[i]++;left--}});return{1:k[0],2:k[1],3:k[2]}}

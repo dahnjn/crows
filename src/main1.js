@@ -24,22 +24,17 @@ const SC={
  R:{name:'Robot: place it, then tap tiles to chart its walk',short:'Robot',r:1.9,fear:1.9,k:1,brawn:2,brain:'robot'}};
 const BRAIN={straw:'#e0b53a',robot:'#2f9fb0'};
 /* three crows, now easy to tell apart: small quick black crow, grey-backed hooded crow, big soaring raven */
-/* what each bird goes for first; eggs top every list */
-const TASTE={1:{eggs:2.2,corn:1.6,peanuts:1.3,berries:.9,apples:.6,pears:.6},
- 2:{eggs:2.2,berries:1.6,apples:1.2,pears:.9,peanuts:.8,corn:.7},
- 3:{eggs:2.6,apples:1.5,pears:1.5,peanuts:1.1,corn:.7,berries:.7}};
-const likes=k=>Object.keys(TASTE[k]).sort((a,b)=>TASTE[k][b]-TASTE[k][a]);
 const FARMFONT='600 "Fraunces","Iowan Old Style",Georgia,serif',TITLEFONT='"Cinzel Decorative","Trajan Pro",Georgia,serif';
 const CK={
  1:{name:'Crow',say:'Small and quick. Scared off by scarecrows and robots.',body:'#2a1f36',wing:'#241a30',head:'#2a1f36',tail:'fan',beak:.12,bw:.024,sheen:'rgba(170,130,245,.7)',scale:.85},
  2:{name:'Hooded crow',say:'Grey back, black hood. Hops about, eats slowly near scarecrows.',body:'#c9c3cf',wing:'#221a2b',head:'#1f1828',tail:'fan',beak:.12,bw:.024,sheen:'rgba(160,125,230,.35)',scale:1.02},
  3:{name:'Raven',say:'Big, purple and clever. Never scared off; hunts weak spots and slows in heavy defences.',body:'#4b2b72',wing:'#3a1f5c',head:'#43265f',tail:'wedge',beak:.17,bw:.032,sheen:'rgba(205,165,255,.65)',scale:1.5,ruff:true}};
 const LEVELS=[
- {name:'Stragglers',say:'A few hungry crows.',mult:.55,share:[.8,.2,0],hunger:1},
- {name:'Flock',say:'A bigger flock, with hooded crows.',mult:.75,share:[.65,.25,.1],hunger:1},
- {name:'Murder',say:'Ravens join in.',mult:1,share:[.55,.27,.18],hunger:1.1},
- {name:'Storm',say:'Bigger, hungrier, more ravens.',mult:1.25,share:[.45,.3,.25],hunger:1.2},
- {name:'Plague',say:'The whole sky. A third are ravens.',mult:1.5,share:[.35,.3,.35],hunger:1.35}];
+ {name:'Stragglers',say:'A few hungry crows.',mult:.55,share:[.8,.2,0],hunger:1.25},
+ {name:'Flock',say:'A bigger flock, with hooded crows.',mult:.75,share:[.65,.25,.1],hunger:1.3},
+ {name:'Murder',say:'Ravens join in.',mult:1,share:[.55,.27,.18],hunger:1.3},
+ {name:'Storm',say:'Bigger, hungrier, more ravens.',mult:1.25,share:[.45,.3,.25],hunger:1.5},
+ {name:'Plague',say:'The whole sky. A third are ravens.',mult:1.5,share:[.35,.3,.35],hunger:1.85}];
 const R=Math.random;
 const esc=s=>String(s).replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
 const fmt=s=>{s=Math.max(0,Math.ceil(s));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};

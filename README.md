@@ -19,7 +19,7 @@ Once the repo is on GitHub Pages, anyone with the link can run their own game.
 2. **Countdown:** a vintage film-leader countdown from 3 to 1.
 3. **Raid:** crows, hooded crows and purple ravens descend on all four farms at once.
    - **Next wave:** before you plant, the side panel shows how many crows, hooded crows and ravens are coming.
-   - **Tastes:** every bird goes for eggs first, and eggs go fastest. Crows then like corn, hooded crows berries, and ravens apples and pears.
+   - **No favourites:** birds have no food preference. They go for the weakest, least protected tiles first, and eggs get eaten fastest.
    - **Smart birds:** birds weigh each tile's defences, warn each other when one is scared, and grow bolder as a raid drags on.
    - **Ravens:** never scared off and eat the most, but they hunt for weak spots and slow right down inside heavy, overlapping defences.
 4. **Market:**
@@ -27,13 +27,13 @@ Once the repo is on GitHub Pages, anyone with the link can run their own game.
    - **Price:** the pot is divided by every piece of that crop harvested across all four farms, so crops your rivals didn't grow much of pay more.
    - **Revenue:** a farm earns its harvested pieces × the price of each crop.
 
-| Round | Raid | Market pot per crop |
-|---|---|---|
-| 1 | Stragglers | $100 |
-| 2 | Flock | $200 |
-| 3 | Murder | $300 |
-| 4 | Storm | $400 |
-| 5 | Plague | $500 |
+| Round | Raid | Birds | Market pot per crop |
+|---|---|---|---|
+| 1 | Stragglers | 96 | $100 |
+| 2 | Flock | 112 | $200 |
+| 3 | Murder | 128 | $300 |
+| 4 | Storm | 160 | $400 |
+| 5 | Plague | 204 | $500 |
 
 ## Put it on GitHub Pages
 
@@ -53,7 +53,7 @@ python3 src/build.py
 | File | What it holds |
 |---|---|
 | `head.html` | Page layout and styles |
-| `main1.js` | Crops, scarecrows, crow types and their food tastes, raid levels, market pot |
+| `main1.js` | Crops, scarecrows, crow types, raid levels, market pot |
 | `plotgen.js` | Random farm layouts: rocks, trees, ponds |
 | `main1b.js` | Planting, chickens, scarecrow placement, sample plans |
 | `cpu.js` | The three computer farms and how each one plans |

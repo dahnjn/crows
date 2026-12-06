@@ -84,10 +84,10 @@ function resultsCard(){const g=game.rounds[game.rounds.length-1],last=game.round
  ${royalLine(g)}
  <table><tr><th>Crop</th><th>Harvested</th><th>Price each</th></tr>${mk||'<tr><td colspan="3">Nothing was grown.</td></tr>'}</table>
  <table><tr><th>Team</th><th>Saved</th><th>This round</th><th>Total</th></tr>${tm}</table>
- <div class="acts"><button class="txt ok" data-act="${last?'final':'nextround'}">${last?'Final standings':'Next round'} <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"/></svg></button></div></div>`}
-function royalLine(g){const H=(g.heads||[]).reduce((a,b)=>a+b,0),Wr=(g.wires||[]).reduce((a,b)=>a+b,0),me=firstHuman(),bits=[];
- if(H)bits.push(`the King Crow took ${H} scarecrow head${H>1?'s':''} (${g.heads[me]} of yours)`);
- if(Wr)bits.push(`the Queen Crow cut the wiring on ${Wr} robot${Wr>1?'s':''} (${g.wires[me]} of yours)`);
+ ${LIVE&&!LIVE.host?LIVE.waitLine():`<div class="acts"><button class="txt ok" data-act="${last?'final':'nextround'}">${last?'Final standings':'Next round'} <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"/></svg></button></div>`}</div>`}
+function royalLine(g){const H=(g.heads||[]).reduce((a,b)=>a+b,0),Wr=(g.wires||[]).reduce((a,b)=>a+b,0),me=LIVE?LIVE.me:firstHuman(),bits=[],ofy=n=>me<0?'':` (${n} of yours)`;
+ if(H)bits.push(`the King Crow took ${H} scarecrow head${H>1?'s':''}${ofy(g.heads[me])}`);
+ if(Wr)bits.push(`the Queen Crow cut the wiring on ${Wr} robot${Wr>1?'s':''}${ofy(g.wires[me])}`);
  return bits.length?`<p>This round ${bits.join(', and ')}. Everything is mended before the next round.</p>`:''}
 function finalCard(){const order=game.teams.map((T,t)=>t).sort((a,b)=>game.teams[b].total-game.teams[a].total);
  const head=game.rounds.map(g=>`<th>R${g.round}</th>`).join('');
@@ -95,11 +95,11 @@ function finalCard(){const order=game.teams.map((T,t)=>t).sort((a,b)=>game.teams
  const w=game.teams[order[0]];
  return`<div class="card"><div><h3>Final standings</h3><h2><span class="farm">${esc(w.name)}</span> wins with ${money(w.total)}</h2></div>
  <table><tr><th>Team</th>${head}<th>Total</th></tr>${rows}</table>
- <div class="acts"><button class="txt ok" data-act="newgame">New game</button></div></div>`}
-function lobbyCard(){const t=game.setupSecs;
+ ${LIVE&&!LIVE.host?'':`<div class="acts"><button class="txt ok" data-act="newgame">New game</button></div>`}</div>`}
+function lobbyCard(){if(LIVE)return LIVE.lobbyCard();
  return`<div class="card"><h1 class="wordmark">Crows</h1>
  <p>Your farm sits beside three rival farms run by the computer. Plant and protect yours, then watch the crows raid all four. Five raids, each harder than the last. The market rewards crops your rivals didn't grow much of.</p>
  <div class="names${game.cpu.filter(x=>!x).length===1?' one':''}">${[0,1,2,3].filter(i=>!game.cpu[i]).map(i=>`<label><i style="background:${TEAMC[i]}"></i><input data-name="${i}" maxlength="18" value="${esc(game.teams[i].name)}" aria-label="Farm ${i+1} name"></label>`).join('')}</div>
  <div class="rivals">${[1,2,3].filter(i=>game.cpu[i]).map(i=>`<div><i style="background:${TEAMC[i]}"></i><b class="farm">${esc(game.teams[i].name)}</b></div>`).join('')}</div>
  <div class="opt"><span>Countdown sound</span><button class="txt" data-act="sound" aria-pressed="${game.sound}">${game.sound?'On':'Off'}</button></div>
- <div class="acts"><button class="txt" data-act="newfields">New fields</button><button class="txt ok" data-act="start">Start game</button></div></div>`}
+ <div class="acts"><button class="txt" data-act="newfields">New fields</button><button class="txt ok" data-act="start">Start game</button></div>${LIVELINK?`<p style="margin:12px 0 0;text-align:center;font-size:13.5px;opacity:.8">Playing as a class? <a href="${LIVELINK}" style="color:inherit;font-weight:600">Play with teams on their own screens</a></p>`:''}</div>`}

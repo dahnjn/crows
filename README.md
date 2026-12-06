@@ -8,6 +8,24 @@ Open `index.html` in any modern browser. It is one self-contained file with no s
 
 Once the repo is on GitHub Pages, anyone with the link can run their own game.
 
+## Play online with teams
+
+`live.html` is the class version: up to four teams, each planting its own farm on its own device, all at the same time and against the clock.
+
+1. **Gamemaster:** open `live.html` on the screen the class can see, usually the projector. This screen runs the game, so keep it open until the end.
+2. **Teams:** each team scans its QR code or opens its link. Several devices can join the same team, and they all see the same farm.
+3. **Names and seats:** teams type their farm's name. Switch any seat to **Computer plays** to fill it with a computer farm. A seat nobody joins is planted by the computer when planning ends.
+4. **Planning:** press **Start game**. Every team plans at once while the clock runs, 3 minutes by default (1, 2, 3 or 5 minutes, or no clock). Planning ends when time runs out, when every team presses **We're ready**, or when you press **End planning**.
+5. **Raid:** once you press **Release crows**, the countdown and the raid play on the big screen and on every team's device.
+6. **Market:** results show on every screen. The gamemaster starts the next round.
+
+Good to know:
+- **No accounts:** the screens connect straight to each other. The free PeerJS service only introduces them.
+- **School networks:** some networks block that kind of connection. The team screens then say they lost the connection and keep trying. A phone hotspot is the quickest way round it.
+- **Reloading:** a team device can reload and rejoin. If the gamemaster's screen reloads, the room and the team links stay the same, but the game starts again from the lobby.
+- **New room:** gives every team a fresh link and QR code, which stops old links from working.
+- **Testing on one computer:** add `?local=1` to the address, then open the team links in other tabs of the same browser.
+
 ## How a round works
 
 1. **Setup:** you plant and protect your farm with no clock, then press **I'm ready**. The three computer farms plant once you're ready, so you can look them over before the raid.
@@ -47,7 +65,7 @@ Once the repo is on GitHub Pages, anyone with the link can run their own game.
 
 ## Change the game
 
-The game is built from the small files in `src/`. Edit those, then rebuild `index.html`:
+The game is built from the small files in `src/`. Edit those, then rebuild `index.html` and `live.html`:
 
 ```
 python3 src/build.py
@@ -66,13 +84,12 @@ python3 src/build.py
 | `paint.js` | Watercolor terrain and the painted sky |
 | `drawlib.js` | Crops, pumpkin scarecrows, chickens, crows, hawks, icons |
 | `main3.js` | Drawing loop, countdown, side panel and controls |
+| `live.js` | The online class version: room, team links, shared clock, syncing farms and raids |
+| `vendor/` | PeerJS and qrcode-generator, both MIT licensed |
+| `assets/` | Countdown film clips, one per round (optional) |
 
 Most tuning lives at the top of `main1.js`:
 - **Crops:** pieces per tile and how much crows want each one (`appeal`).
 - **Scarecrows:** reach and fear.
 - **Raids:** flock size, crow mix and hunger for each of the five levels.
 - **Market:** `MARKET`, the pot per crop each round.
-
-## Later: four human teams
-
-The code still supports four human teams taking turns. In `main1b.js`, set `game.cpu` to `[false,false,false,false]` and change the names in `TEAMNAMES`. Each team then gets its own setup turn and presses **I'm ready** to pass to the next.

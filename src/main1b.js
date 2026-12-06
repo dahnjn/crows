@@ -36,7 +36,7 @@ function fearAt(x,y,z){let sum=0,best=0,src=null,n=0;
 
 /* ---------- placement: only the team whose turn it is, only on its own farm ---------- */
 const raidOn=()=>sim.phase!=='idle'&&sim.phase!=='done';
-const canEdit=()=>game.mode==='setup';
+const canEdit=()=>game.mode==='setup'&&(!LIVE||LIVE.canEdit());
 function nope(r,c){flash={r,c,t:0}}
 function removeSC(id){const s=scs.find(s=>s.id===id);if(!s)return;for(const[r,c]of s.cells.concat(s.route||[]))own[r][c]=null;scs=scs.filter(x=>x.id!==id);if(charting===id)endChart()}
 function claim(s,cells){for(const[r,c]of cells){if(own[r][c]&&own[r][c]!==s.id)removeSC(own[r][c]);if(crops[r][c])dirtyT.add(r*W+c);crops[r][c]=null;own[r][c]=s.id}regroupHens()}
@@ -93,7 +93,7 @@ function chartDrag(r,c){const s=scs.find(x=>x.id===charting);if(!s)return;const 
  if(!usable(r,c)||own[r][c]||farmOf(r,c)!==s.team)return;
  setCrop(r,c,null);own[r][c]=s.id;P.push([r,c]);changed()}
 function endChart(){const s=scs.find(x=>x.id===charting);charting=null;$('#chart').hidden=true;if(s){s.u=0;s.dir=1}changed()}
-function changed(){regroupHens();renderRail()}
+function changed(){regroupHens();renderRail();if(LIVE)LIVE.changed()}
 
 function clearFarm(t){if(charting)endChart();for(const s of scs.filter(s=>s.team===t))removeSC(s.id);
  const[r0,c0]=FO[t];for(let r=r0;r<r0+N;r++)for(let c=c0;c<c0+N;c++){if(crops[r][c])setCrop(r,c,null);own[r][c]=null}regroupHens()}

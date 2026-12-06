@@ -84,14 +84,14 @@ function drawLeader(t){const x=fctx,w=fx.width,h=fx.height;x.setTransform(1,0,0,
 
 /* ---------- game flow ---------- */
 function setMode(m){game.mode=m;hover=null;
- if(m==='setup'){game.left=game.setupSecs;game.paused=false;tool={kind:'crop',v:'corn'};setCam(game.team)}
+ if(m==='setup'){game.left=game.setupSecs;game.paused=false;tool={kind:'crop',v:'corn'};setCam(LIVE&&LIVE.host?-1:game.team)}
  else setCam(-1);
  $('#report').hidden=!['lobby','results','final'].includes(m);
  if(m==='lobby')$('#report').innerHTML=lobbyCard();
  if(m==='results')$('#report').innerHTML=resultsCard();
  if(m==='final')$('#report').innerHTML=finalCard();
  $('#report').querySelectorAll('svg').forEach(s=>s.setAttribute('aria-hidden','true'));
- $('#fx').hidden=m!=='countdown';{const b=$('#cdbg');if(m==='countdown'&&CDCLIP){const i=Math.min(ROUNDS,game.round)-1;b.src=CDCLIP[i];b.classList.toggle('late',i===4);b.hidden=false}else b.hidden=true}renderRail()}
+ $('#fx').hidden=m!=='countdown';{const b=$('#cdbg');if(m==='countdown'&&CDCLIP){const i=Math.min(ROUNDS,game.round)-1;b.src=CDCLIP[i];b.classList.toggle('late',i===4);b.hidden=false}else b.hidden=true}renderRail();if(LIVE)LIVE.mode(m)}
 function nextTeam(){if(charting)endChart();let t=game.team+1;while(t<4&&game.cpu[t])t++;if(t<4){game.team=t;setMode('setup')}else{planCPUs();setMode('ready')}}
 function firstHuman(){return Math.max(0,game.cpu.indexOf(false))}
 function releaseCrows(){if(!anyCrops()){const g=$('#go');if(g){g.classList.remove('nudge');void g.offsetWidth;g.classList.add('nudge')}return}game.cd=0;game.lastN=0;setMode('countdown')}
@@ -117,7 +117,9 @@ function act(a,el){
  case'nextround':game.round++;game.team=firstHuman();replantAll();sim.startTeam=null;setMode('setup');break;
  case'final':setMode('final');break;
  case'newgame':game.teams.forEach(T=>{T.total=0;T.last=0;T.hawks=0});game.rounds=[];game.round=1;sim.startTeam=null;replantAll();setMode('lobby');break;
- }}
+ default:if(LIVE)LIVE.act(a,el);
+ }
+ if(LIVE)LIVE.after(a)}
 function pick(kind,v){if(charting)endChart();tool={kind,v};renderRail()}
 
 /* ---------- rail ---------- */
@@ -131,31 +133,33 @@ const ICON={
  pause:'<svg viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg>',
  next:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"/></svg>'};
 const pr=b=>` aria-pressed="${b}"`;
-function railHTML(){const m=game.mode,L=lvl(),T=game.teams[game.team];let h='';
- if(m!=='lobby')h+=`<section><div class="head">Round ${game.round} of ${ROUNDS}</div><div class="lvl">${esc(L.name)}</div><div class="lvlbar">${LEVELS.map((_,i)=>`<b class="${i<game.round?'on':''}"></b>`).join('')}</div><div class="hint">${L.say}</div></section>`;
+function railHTML(){if(LIVE)return LIVE.railHTML();const m=game.mode,L=lvl(),T=game.teams[game.team];let h='';
+ if(m!=='lobby')h+=secRound();
  if(m==='setup'){
   h+=`<section class="turn" style="--tc:${TEAMC[game.team]}"><div class="tname"><i></i><span>${esc(T.name)}</span></div>
   <div class="hint">Plant and protect your farm. Your three rivals plant once you're ready.</div>
-  <button class="play" data-act="next">I'm ready${ICON.next}</button></section>
-  <section><div class="head">Plant</div><div class="group">${Object.keys(CROPS).map(k=>`<button data-act="crop" data-k="${k}" title="${k==='eggs'?'Chickens: paint coop tiles. Every 3 touching tiles get a chicken, which lays an egg on each':CROPS[k].name+', '+CROPS[k].count+' per tile'}"${pr(tool.kind==='crop'&&tool.v===k)}>${cropIcon(k)}<span class="cap">${k==='eggs'?'Chickens':CROPS[k].name}</span></button>`).join('')}</div></section>
+  <button class="play" data-act="next">I'm ready${ICON.next}</button></section>`;h+=secTools(T)}
+ if(m==='ready'||m==='countdown')h+=`<section><div class="hint">Your rivals have planted. Look over their farms, then release the crows.</div><button class="play" id="go" data-act="release"${m==='countdown'?' disabled':''}>${ICON.play}Release crows</button></section>`;
+ if(m==='raid'){const n=SPEEDS.indexOf(sim.speed)+1;h+=`<section><div class="group"><button data-act="speed" title="Speed"><svg viewBox="0 0 24 24" fill="currentColor">${[0,1,2].map(i=>`<path d="M${4+i*6} 7l6 5-6 5z" opacity="${i<n?1:.18}"/>`).join('')}</svg><span class="cap">Speed ${sim.speed}×</span></button></div></section>`}
+ h+=secStand(m)+secKey(m);
+ return h}
+function secRound(){const L=lvl();return `<section><div class="head">Round ${game.round} of ${ROUNDS}</div><div class="lvl">${esc(L.name)}</div><div class="lvlbar">${LEVELS.map((_,i)=>`<b class="${i<game.round?'on':''}"></b>`).join('')}</div><div class="hint">${L.say}</div></section>`}
+function secTools(T){return`  <section><div class="head">Plant</div><div class="group">${Object.keys(CROPS).map(k=>`<button data-act="crop" data-k="${k}" title="${k==='eggs'?'Chickens: paint coop tiles. Every 3 touching tiles get a chicken, which lays an egg on each':CROPS[k].name+', '+CROPS[k].count+' per tile'}"${pr(tool.kind==='crop'&&tool.v===k)}>${cropIcon(k)}<span class="cap">${k==='eggs'?'Chickens':CROPS[k].name}</span></button>`).join('')}</div></section>
   <section><div class="head">Protect</div><div class="group">${Object.entries(SC).map(([k,D])=>`<button class="sc" data-act="sc" data-k="${k}" aria-label="${D.name}" title="${D.name}"${pr(tool.kind==='sc'&&tool.v===k)}>${scIcon(k)}<span class="cap">${D.short}</span></button>`).join('')}</div>
   <div class="group"><button data-act="erase" title="Clear a tile"${pr(tool.kind==='erase')}>${ICON.erase}<span class="cap">Erase</span></button><button data-act="fear" title="Show where scarecrows reach"${pr(showFear)}>${ICON.fear}<span class="cap">Scare zones</span></button></div>${showFear?`<div class="fearkey"><span><i style="background:rgba(40,34,28,.38)"></i>Open</span><span><i style="background:rgba(240,190,60,.75)"></i>Light</span><span><i style="background:rgba(232,120,40,.8)"></i>Strong</span><span><i style="background:rgba(196,48,40,.85)"></i>Overlap</span></div>`:''}</section>
   <section><div class="head">Robot hawks</div>
    <div class="stepper"><button data-act="hminus" aria-label="One fewer hawk"${T.hawks<=0?' disabled':''}>−</button><div class="hawkct">${hawkIcon(30)}<span>${T.hawks}</span></div><button data-act="hplus" aria-label="One more hawk"${T.hawks>=12?' disabled':''}>+</button></div>
    <div class="hint">Each strike clears birds off a wide patch, but wipes out the tile it hits and badly damages the eight around it. One to three is usually plenty.</div></section>
   <section><div class="head">Your farm</div><div class="group"><button data-act="sample" title="Load a sample farm">${ICON.sample}<span class="cap">Sample</span></button><button data-act="clear" title="Clear your farm">${ICON.clear}<span class="cap">Clear</span></button></div></section>`}
- if(m==='ready'||m==='countdown')h+=`<section><div class="hint">Your rivals have planted. Look over their farms, then release the crows.</div><button class="play" id="go" data-act="release"${m==='countdown'?' disabled':''}>${ICON.play}Release crows</button></section>`;
- if(m==='raid'){const n=SPEEDS.indexOf(sim.speed)+1;h+=`<section><div class="group"><button data-act="speed" title="Speed"><svg viewBox="0 0 24 24" fill="currentColor">${[0,1,2].map(i=>`<path d="M${4+i*6} 7l6 5-6 5z" opacity="${i<n?1:.18}"/>`).join('')}</svg><span class="cap">Speed ${sim.speed}×</span></button></div></section>`}
- if(m!=='lobby'){const live=m==='raid'||m==='countdown';
-  h+=`<div class="sep"></div><section><div class="head">${live?'Harvest left':'Money so far'}</div><div class="stand" id="stand">${standHTML()}</div></section>`}
- h+=`<div class="sep"></div><section>${m==='lobby'?'':`<div class="head">${m==='raid'||m==='results'?'This wave':'Next wave'}</div>`}<div class="key">${(()=>{const mix=waveMix();return[1,2,3].map(k=>`<div${m!=='lobby'&&!mix[k]?' class="none"':''}><canvas data-kind="${k}" width="168" height="120"></canvas><div><b>${CK[k].name}</b>${m!=='lobby'?`<span class="ct">${mix[k]?mix[k]:'none'}</span>`:''}</div></div>`).join('')+[4,5].map(k=>{const on=game.round>=ROYAL[k].from;
-  return`<div class="royal${m!=='lobby'&&!on?' none':''}"><canvas data-kind="${k}" width="168" height="120"></canvas><div><b>${CK[k].name}</b>${m!=='lobby'&&on?'<span class="ct">1</span>':`<span class="ct when">From round ${ROYAL[k].from}</span>`}</div></div>`}).join('')})()}</div></section>`;
- return h}
+function secStand(m){if(m==='lobby')return'';const live=m==='raid'||m==='countdown';
+ return `<div class="sep"></div><section><div class="head">${live?'Harvest left':'Money so far'}</div><div class="stand" id="stand">${standHTML()}</div></section>`}
+function secKey(m){return`<div class="sep"></div><section>${m==='lobby'?'':`<div class="head">${m==='raid'||m==='results'?'This wave':'Next wave'}</div>`}<div class="key">${(()=>{const mix=waveMix();return[1,2,3].map(k=>`<div${m!=='lobby'&&!mix[k]?' class="none"':''}><canvas data-kind="${k}" width="168" height="120"></canvas><div><b>${CK[k].name}</b>${m!=='lobby'?`<span class="ct">${mix[k]?mix[k]:'none'}</span>`:''}</div></div>`).join('')+[4,5].map(k=>{const on=game.round>=ROYAL[k].from;
+  return`<div class="royal${m!=='lobby'&&!on?' none':''}"><canvas data-kind="${k}" width="168" height="120"></canvas><div><b>${CK[k].name}</b>${m!=='lobby'&&on?'<span class="ct">1</span>':`<span class="ct when">From round ${ROYAL[k].from}</span>`}</div></div>`}).join('')})()}</div></section>`}
 function standHTML(){const live=game.mode==='raid'&&sim.startTeam;let v=null;if(live)v=teamValue();
  return game.teams.map((T,t)=>{if(live){const p=sim.startTeam[t]?v.t[t]/sim.startTeam[t]:0;return`<div><i style="background:${TEAMC[t]}"></i><span class="farm">${esc(T.name)}</span><b>${Math.round(p*100)}%</b><div class="tr"><u style="width:${p*100}%;background:${TEAMC[t]}"></u></div></div>`}
   return`<div><i style="background:${TEAMC[t]}"></i><span class="farm">${esc(T.name)}</span><b>${money(T.total)}</b></div>`}).join('')}
 function renderRail(){const el=$('#rail');el.innerHTML=railHTML();el.querySelectorAll('svg').forEach(s=>s.setAttribute('aria-hidden','true'));el.querySelectorAll('canvas[data-kind]').forEach(c=>drawCrowIcon(c,+c.dataset.kind));updLive()}
-function updLive(){const m=game.mode,p=$('#pill');
+function updLive(){const m=game.mode,p=$('#pill');if(LIVE&&LIVE.updLive(p))return;
  const ck=$('#clock');if(ck&&game.setupSecs){ck.textContent=fmt(game.left);ck.classList.toggle('low',game.left<=10)}
  if(m==='raid'){const s=$('#stand');if(s)s.innerHTML=standHTML()}
  if(m==='setup'){p.hidden=false;p.innerHTML=`<div class="pr"><i style="background:${TEAMC[game.team]}"></i><span class="farm">${esc(game.teams[game.team].name)}</span>${game.setupSecs?`<b class="${game.left<=10?'low':''}">${game.paused?'Paused':fmt(game.left)}</b>`:''}</div>`}
@@ -165,7 +169,7 @@ function updLive(){const m=game.mode,p=$('#pill');
 
 $('#rail').addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(b&&!b.disabled)act(b.dataset.act,b)});
 $('#report').addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(b&&!b.disabled)act(b.dataset.act,b)});
-$('#report').addEventListener('input',e=>{const i=e.target.dataset.name;if(i==null)return;game.teams[+i].name=e.target.value.trim()||TEAMNAMES[+i]});
+$('#report').addEventListener('input',e=>{const i=e.target.dataset.name;if(i==null)return;game.teams[+i].name=e.target.value.trim()||TEAMNAMES[+i];if(LIVE)LIVE.named(+i)});
 $('#done').onclick=()=>endChart();
 $('#undo').onclick=()=>{const s=scs.find(x=>x.id===charting);if(!s)return;if(s.route.length>1){const p=s.route.pop();own[p[0]][p[1]]=null;changed()}else{removeSC(s.id);changed()}};
 
@@ -186,14 +190,14 @@ let last=performance.now(),hudT=0;
 function frame(dt){
  if(camMoving){const k=Math.min(1,dt*6);let done=true;for(const p of['x','y','w']){const d=camT[p]-cam[p];if(Math.abs(d)>.002){cam[p]+=d*k;done=false}else cam[p]=camT[p]}
   S=SZ/cam.w;if(done){camMoving=false;cropAll=true}}
- if(game.mode==='setup'&&game.setupSecs&&!game.paused){game.left-=dt;if(game.left<=0){game.left=0;nextTeam()}}
+ if(game.mode==='setup'&&game.setupSecs&&!game.paused){game.left-=dt;if(game.left<=0){game.left=0;LIVE?LIVE.timeUp():nextTeam()}}
  if(game.mode==='countdown'){game.cd+=dt;const n=Math.floor(game.cd);if(n!==game.lastN&&game.cd<CD){game.lastN=n;beep(n===CD-1?1250:880,.14,.07)}
-  if(game.cd>=CD){beep(1600,.35,.09);$('#cdbg').hidden=true;startRaid();game.mode='raid';renderRail()}
+  if(game.cd>=CD){beep(1600,.35,.09);$('#cdbg').hidden=true;if(!LIVE||LIVE.host)startRaid();game.mode='raid';renderRail()}
   drawLeader(game.cd)}
  if(game.mode==='raid'&&game.cd<CD+.7){game.cd+=dt;drawLeader(game.cd);if(game.cd>=CD+.7)$('#fx').hidden=true}
- let t=dt*(raidOn()?sim.speed:1);while(t>0){const h=Math.min(.02,t);step(h);t-=h}
+ if(!(LIVE&&LIVE.frame(dt))){let t=dt*(raidOn()?sim.speed:1);while(t>0){const h=Math.min(.02,t);step(h);t-=h}}
  hudT-=dt;if(hudT<=0){hudT=.2;updLive()}}
 function loop(now){const dt=Math.min(.05,(now-last)/1000);last=now;if(plot){frame(dt);draw()}requestAnimationFrame(loop)}
 
-makePaper();makeSky();if(skyURL){document.body.style.backgroundImage=`url(${skyURL})`;document.body.style.backgroundSize='cover';document.body.style.backgroundAttachment='fixed'}else if(paperURL)document.body.style.backgroundImage=`url(${paperURL})`;newPlots('FIELD-0417');samplePlan(0);planCPUs();resize();setMode('lobby');
+makePaper();makeSky();if(skyURL){document.body.style.backgroundImage=`url(${skyURL})`;document.body.style.backgroundSize='cover';document.body.style.backgroundAttachment='fixed'}else if(paperURL)document.body.style.backgroundImage=`url(${paperURL})`;newPlots('FIELD-0417');samplePlan(0);planCPUs();resize();if(LIVE)LIVE.init();setMode('lobby');
 requestAnimationFrame(loop);

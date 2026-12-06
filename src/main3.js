@@ -29,7 +29,8 @@ function draw(){const x=ctx;x.setTransform(1,0,0,1,0,0);x.clearRect(0,0,cv.width
  if(flash){const a=1-flash.t/.6;x.fillStyle=`rgba(217,84,59,${.35*a})`;rr(x,flash.c+.035+Math.sin(flash.t*40)*.03*a,flash.r+.035,.93,.93,.14);x.fill()}
  for(const s of scs)drawSC(x,s);
  for(const s of scs)drawBadge(x,s);
- for(const b of blasts){const a=1-b.t/1.2;x.fillStyle=`rgba(217,84,59,${.4*a})`;rr(x,b.c+.035,b.r+.035,.93,.93,.14);x.fill()}
+ for(const b of blasts){const a=1-b.t/1.2;for(let i=-1;i<=1;i++)for(let j=-1;j<=1;j++){if(!usable(b.r+i,b.c+j))continue;x.fillStyle=`rgba(217,84,59,${(i||j?.22:.45)*a})`;rr(x,b.c+j+.035,b.r+i+.035,.93,.93,.14);x.fill()}
+  x.strokeStyle=`rgba(217,84,59,${.6*a})`;x.lineWidth=2/S;x.beginPath();x.arc(b.c+.5,b.r+.5,.3+b.t*2.2,0,7);x.stroke()}
  for(const p of parts){x.globalAlpha=Math.min(1,p.life*2);x.fillStyle=p.col;x.beginPath();x.arc(p.x,p.y-p.z*.3,.025,0,7);x.fill()}x.globalAlpha=1;
  drawLabels(x);tf(x);
  const live=crows.slice().sort((a,b)=>a.z-b.z);
@@ -139,13 +140,13 @@ function railHTML(){const m=game.mode,L=lvl(),T=game.teams[game.team];let h='';
   <div class="group"><button data-act="erase" title="Clear a tile"${pr(tool.kind==='erase')}>${ICON.erase}<span class="cap">Erase</span></button><button data-act="fear" title="Show where scarecrows reach"${pr(showFear)}>${ICON.fear}<span class="cap">Scare zones</span></button></div>${showFear?`<div class="fearkey"><span><i style="background:rgba(40,34,28,.38)"></i>Open</span><span><i style="background:rgba(240,190,60,.75)"></i>Light</span><span><i style="background:rgba(232,120,40,.8)"></i>Strong</span><span><i style="background:rgba(196,48,40,.85)"></i>Overlap</span></div>`:''}</section>
   <section><div class="head">Robot hawks</div>
    <div class="stepper"><button data-act="hminus" aria-label="One fewer hawk"${T.hawks<=0?' disabled':''}>−</button><div class="hawkct">${hawkIcon(30)}<span>${T.hawks}</span></div><button data-act="hplus" aria-label="One more hawk"${T.hawks>=12?' disabled':''}>+</button></div>
-   <div class="hint">Each hawk chases off the hungriest bird on your farm, but wipes out that tile's whole crop.</div></section>
+   <div class="hint">Each strike clears birds off a wide patch, but wipes out the tile it hits and badly damages the eight around it. One to three is usually plenty.</div></section>
   <section><div class="head">Your farm</div><div class="group"><button data-act="sample" title="Load a sample farm">${ICON.sample}<span class="cap">Sample</span></button><button data-act="clear" title="Clear your farm">${ICON.clear}<span class="cap">Clear</span></button></div></section>`}
  if(m==='ready'||m==='countdown')h+=`<section><div class="hint">Your rivals have planted. Look over their farms, then release the crows.</div><button class="play" id="go" data-act="release"${m==='countdown'?' disabled':''}>${ICON.play}Release crows</button></section>`;
  if(m==='raid'){const n=SPEEDS.indexOf(sim.speed)+1;h+=`<section><div class="group"><button data-act="speed" title="Speed"><svg viewBox="0 0 24 24" fill="currentColor">${[0,1,2].map(i=>`<path d="M${4+i*6} 7l6 5-6 5z" opacity="${i<n?1:.18}"/>`).join('')}</svg><span class="cap">Speed ${sim.speed}×</span></button></div></section>`}
  if(m!=='lobby'){const live=m==='raid'||m==='countdown';
   h+=`<div class="sep"></div><section><div class="head">${live?'Harvest left':'Money so far'}</div><div class="stand" id="stand">${standHTML()}</div></section>`}
- h+=`<div class="sep"></div><section><div class="head">${m==='lobby'?'Crows':m==='raid'||m==='results'?'This wave':'Next wave'}</div><div class="key">${(()=>{const mix=waveMix();return[1,2,3].map(k=>`<div${m!=='lobby'&&!mix[k]?' class="none"':''}><canvas data-kind="${k}" width="168" height="120"></canvas><div><b>${CK[k].name}</b>${m!=='lobby'?`<span class="ct">${mix[k]?mix[k]:'none'}</span>`:''}</div></div>`).join('')+[4,5].map(k=>{const on=game.round>=ROYAL[k].from;
+ h+=`<div class="sep"></div><section>${m==='lobby'?'':`<div class="head">${m==='raid'||m==='results'?'This wave':'Next wave'}</div>`}<div class="key">${(()=>{const mix=waveMix();return[1,2,3].map(k=>`<div${m!=='lobby'&&!mix[k]?' class="none"':''}><canvas data-kind="${k}" width="168" height="120"></canvas><div><b>${CK[k].name}</b>${m!=='lobby'?`<span class="ct">${mix[k]?mix[k]:'none'}</span>`:''}</div></div>`).join('')+[4,5].map(k=>{const on=game.round>=ROYAL[k].from;
   return`<div class="royal${m!=='lobby'&&!on?' none':''}"><canvas data-kind="${k}" width="168" height="120"></canvas><div><b>${CK[k].name}</b>${m!=='lobby'&&on?'<span class="ct">1</span>':`<span class="ct when">From round ${ROYAL[k].from}</span>`}</div></div>`}).join('')})()}</div></section>`;
  return h}
 function standHTML(){const live=game.mode==='raid'&&sim.startTeam;let v=null;if(live)v=teamValue();

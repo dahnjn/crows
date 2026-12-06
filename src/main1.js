@@ -39,6 +39,8 @@ const LEVELS=[
  {name:'Storm',say:'Bigger, hungrier, more ravens. The Queen Crow comes for your robots.',mult:1.25,share:[.45,.3,.25],hunger:1.5},
  {name:'Plague',say:'The whole sky, with the King and the Queen.',mult:1.5,share:[.35,.3,.35],hunger:1.85}];
 const R=Math.random;
+/* robot hawks: each strike clears a wide patch of birds, flattens the crop it hits and damages the eight around it */
+const HAWK={clear:1.6,warn:3.2,splash:45,cool:2.5};
 const esc=s=>String(s).replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
 const fmt=s=>{s=Math.max(0,Math.ceil(s));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
 const money=v=>'$'+Math.round(v).toLocaleString('en-US');

@@ -32,19 +32,22 @@ function hawkTarget(hk){let best=null,bs=-1;
   if(hawks.some(o=>o!==hk&&o.tgt&&o.tr===c.r&&o.tc===c.c))continue;
   const s=(c.dmg||0)+c.gut*.01+R()*.01;if(s>bs){bs=s;best=c}}
  return best}
-function strike(hk){const r=hk.tr,q=hk.tc,cp=crops[r][q];
- if(cp&&cp.hp>0){cp.hp=0;sim.strikes[hk.team]++;
-  for(let i=0;i<18;i++)parts.push({x:q+.5+(R()-.5)*.6,y:r+.5+(R()-.5)*.6,z:.1,vx:(R()-.5)*2.6,vy:(R()-.5)*2.6,vz:1+R()*1.5,life:.9,col:CROPS[cp.t].color})}
+/* a hawk strike is a bomb: it clears the birds off a wide patch, but it wrecks the crop it hits and badly damages the ones around it */
+function strike(hk){const r=hk.tr,q=hk.tc;
+ for(let a=-1;a<=1;a++)for(let b=-1;b<=1;b++){const rr=r+a,qq=q+b,cp=crops[rr]?.[qq];if(!cp||cp.hp<=0||farmOf(rr,qq)!==hk.team)continue;
+  cp.hp=a||b?Math.max(0,cp.hp-HAWK.splash):0;
+  for(let i=0;i<(a||b?5:18);i++)parts.push({x:qq+.5+(R()-.5)*.6,y:rr+.5+(R()-.5)*.6,z:.1,vx:(R()-.5)*2.6,vy:(R()-.5)*2.6,vz:1+R()*1.5,life:.9,col:CROPS[cp.t].color})}
+ sim.strikes[hk.team]++;
  blasts.push({r,c:q,t:0});rings.push({x:q+.5,y:r+.5,t:0});
- for(const c of crows){if(c.gone||c.st==='depart'||c.z>.7)continue;
-  if(Math.abs(c.x-q-.5)<.8&&Math.abs(c.y-r-.5)<.8){depart(c,'off');c.boost=1;sim.alarmF[hk.team]+=2;
-   for(const o of crows)if(o!==c&&o.kind===1&&!o.gone&&Math.hypot(o.x-c.x,o.y-c.y)<2.5)o.fear+=.5}}}
-function updHawk(hk,dt){hk.cool=Math.max(0,hk.cool-dt);const active=sim.phase==='raid'&&sim.rt>sim.raidAt+5;let tx,ty,tz=1,sp=4.4;
+ for(const c of crows){if(c.gone||c.st==='depart')continue;const d=Math.hypot(c.x-q-.5,c.y-r-.5);
+  if(d<HAWK.clear&&c.z<.8){depart(c,'off');c.boost=1;sim.alarmF[hk.team]+=2;continue}
+  if(d<HAWK.warn){c.mem.push({x:q+.5,y:r+.5,w:1.2});if(c.kind===1)c.fear+=.6*(1-d/HAWK.warn)}}}
+function updHawk(hk,dt){hk.cool=Math.max(0,hk.cool-dt);const active=sim.phase==='raid'&&sim.rt>sim.raidAt+2;let tx,ty,tz=1,sp=4.4;
  const[r0,c0]=FO[hk.team];
  if(hk.tgt&&!(crops[hk.tr][hk.tc]?.hp>0))hk.tgt=null;
  if(!hk.tgt&&active&&hk.cool<=0){const c=hawkTarget(hk);if(c){hk.tgt=c;hk.tr=c.r;hk.tc=c.c;hk.tt=0}}
  if(hk.tgt){hk.tt+=dt;tx=hk.tc+.5;ty=hk.tr+.5;const d=Math.hypot(tx-hk.x,ty-hk.y);tz=Math.min(1,d*.4);sp=d<1.2?3.2:5.4;
-  if(d<.16&&hk.z<.3){strike(hk);hk.tgt=null;hk.cool=3}}
+  if(d<.16&&hk.z<.3){strike(hk);hk.tgt=null;hk.cool=HAWK.cool}}
  else if(active){hk.ang+=dt*.55;tx=c0+N/2+Math.cos(hk.ang)*2.8;ty=r0+N/2+Math.sin(hk.ang)*2.8}
  else{tx=hk.home;ty=hk.hy+(hk.team<2?-.8:.8)}
  const dx=tx-hk.x,dy=ty-hk.y,d=Math.hypot(dx,dy)||1,v=Math.min(sp,d*3);

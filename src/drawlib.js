@@ -92,7 +92,9 @@ function drawPumpkin(x,rad,look,id,dead){const fl=dead?0:.78+.22*Math.sin(sim.t*
  x.strokeStyle='#4f5240';x.lineWidth=.17;x.lineCap='round';x.beginPath();x.moveTo(0,-.78);x.quadraticCurveTo(.02,-1.02,.2,-1.08);x.stroke();
  x.translate(lx*.13,ly*.07);
  const hole='#3a1a0a',glow=`rgba(255,${150+fl*60|0},60,${.55*fl})`;
- for(const sg of[-1,1]){x.save();x.scale(sg,1);x.beginPath();x.moveTo(.62,-.02);x.quadraticCurveTo(.64,-.36,.4,-.34);x.lineTo(.12,-.14);x.quadraticCurveTo(.08,.14,.32,.15);x.quadraticCurveTo(.6,.15,.62,-.02);x.closePath();
+ /* a scarecrow the King Crow took out gets carved X eyes */
+ if(dead){x.strokeStyle=hole;x.lineCap='round';x.lineWidth=.15;for(const sg of[-1,1]){const ex=sg*.37,ey=-.1,r=.17;x.beginPath();x.moveTo(ex-r,ey-r);x.lineTo(ex+r,ey+r);x.moveTo(ex+r,ey-r);x.lineTo(ex-r,ey+r);x.stroke()}}
+ else for(const sg of[-1,1]){x.save();x.scale(sg,1);x.beginPath();x.moveTo(.62,-.02);x.quadraticCurveTo(.64,-.36,.4,-.34);x.lineTo(.12,-.14);x.quadraticCurveTo(.08,.14,.32,.15);x.quadraticCurveTo(.6,.15,.62,-.02);x.closePath();
   x.fillStyle=hole;x.fill();x.clip();x.fillStyle=glow;x.beginPath();x.ellipse(.36,.1,.2,.12,0,0,7);x.fill();x.restore()}
  x.fillStyle=hole;for(const sg of[-1,1]){x.beginPath();x.ellipse(sg*.07,.22,.035,.075,sg*.35,0,7);x.fill()}
  const A=[-.7,.16],T=[0,.5],B=[.7,.16],L=[0,1.02];

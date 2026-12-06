@@ -160,8 +160,8 @@ button svg{width:30px;height:30px;display:block}
 .rk{font:900 12px/1 "Cinzel Decorative","Trajan Pro",Georgia,serif;color:var(--mute);text-align:center;letter-spacing:.02em}
 .r1 .rk{color:#b8891f}.r2 .rk{color:#8b8f99}.r3 .rk{color:#a8673a}
 .stand>div.lb.r1{background:linear-gradient(100deg,rgba(232,194,58,.24),rgba(232,194,58,.04)),var(--card);box-shadow:inset 0 0 0 1px rgba(184,137,31,.55)}
-.stand .lb b{font:900 12.5px/1 "Cinzel Decorative","Trajan Pro",Georgia,serif;letter-spacing:.02em}
-.card .lbt td.tot{font:900 13px/1 "Cinzel Decorative","Trajan Pro",Georgia,serif}
+.stand .lb b{font:700 13px/1 system-ui,sans-serif;font-variant-numeric:tabular-nums}
+.card .lbt td.tot{font-weight:700}
 .card .lbt tr.r1 td{background:rgba(232,194,58,.14)}
 .card .lbt .rk{width:18px;flex:none;text-align:left}
 .card h2.crown{font:900 21px/1.2 "Cinzel Decorative","Trajan Pro",Georgia,serif;letter-spacing:.02em;color:#2a1f36}
@@ -175,6 +175,12 @@ button svg{width:30px;height:30px;display:block}
 .mvtop b{display:block;font:900 17px/1.15 "Cinzel Decorative","Trajan Pro",Georgia,serif;color:#2a1f36}
 .mvtop span{font-size:12.5px;color:#6f6352}
 .card td.rn{font:900 12px/1 "Cinzel Decorative","Trajan Pro",Georgia,serif;color:#94876f}
+.card h2.crown .amt{font:700 21px/1.2 system-ui,sans-serif;letter-spacing:-.01em;color:#2a1f36}
+.card .lbt tr{position:relative}
+.card .lbt td{transition:background .4s}
+.card .lbt tr.ranked .rk{animation:rkpop .45s ease-out}
+@keyframes rkpop{0%{transform:scale(.3);opacity:0}70%{transform:scale(1.25);opacity:1}100%{transform:scale(1)}}
+@media (prefers-reduced-motion:reduce){.card .lbt tr{transition:none!important}.card .lbt tr.ranked .rk{animation:none}}
 </style>
 
 <div class="app">
@@ -2887,7 +2893,7 @@ function waveMix(){const n=flockSize(),s=lvl().share,raw=s.map(v=>v*n),k=raw.map
 const SOLO=[1,.82,.66,.52,.42],OVER=[.7,.78,.9,1,1.1];
 /* a scarecrow only scares what it is looking at: a cone of vision (half-angle VIEW.half, soft edge VIEW.fade) around its head's facing.
    Birds behind it are safe. Robots still sense all round. full=true ignores facing (setup view, computer planning). */
-const VIEW={half:.9,fade:.35,turn:{S:2,M:1.6,L:1.3},idle:.8};
+const VIEW={half:.9,fade:.35,turn:{S:1.25,M:1,L:.8},idle:.5};
 function fearAt(x,y,z,full){let sum=0,best=0,src=null,n=0;
  for(const s of scs){if(s.headless||s.cut)continue;const D=SC[s.size],reach=D.r*(1-z*.5),dx=x-s.x,dy=y-s.y;if(dx>reach||dx<-reach||dy>reach||dy<-reach)continue;const d=Math.hypot(dx,dy);if(d>=reach)continue;
   let v=1;if(!full&&s.size!=='R'&&s.look!=null&&d>.3){const off=Math.abs(angD(Math.atan2(dy,dx),s.look));v=off<VIEW.half?1:off<VIEW.half+VIEW.fade?1-(off-VIEW.half)/VIEW.fade:0;if(!v)continue}
@@ -3129,7 +3135,7 @@ function updCrow(c,dt){
 function updSC(s,dt){if(s.size!=='R'){if(s.headless)return;const reach=SC[s.size].r+.6;let best=null,bs=1e9;
   for(const c of crows){if(c.gone||c.z>.85)continue;const d=Math.hypot(c.x-s.x,c.y-s.y);if(d>reach)continue;
    const cp=crops[Math.floor(c.y)]?.[Math.floor(c.x)],sc=d-(c.z<.3&&cp&&cp.hp>0?50:0);if(sc<bs){bs=sc;best=c}}
-  const want=best?Math.atan2(best.y-s.y,best.x-s.x):(s.idle??(s.idle=R()*6.28))+Math.sin(sim.t*.32+s.id)*1.7,cur=s.look??want,mx=(best?VIEW.turn[s.size]:VIEW.idle)*dt;
+  const want=best?Math.atan2(best.y-s.y,best.x-s.x):(s.idle??(s.idle=R()*6.28))+Math.sin(sim.t*.22+s.id)*1.7,cur=s.look??want,mx=(best?VIEW.turn[s.size]:VIEW.idle)*dt;
   s.look=cur+Math.max(-mx,Math.min(mx,angD(want,cur)));return}
  if(charting===s.id)return;if(s.held||s.cut){s.walk*=.9;return}const P=s.route,n=P.length;if(n<2){s.walk*=.9;return}
  const ox=s.x,oy=s.y,sp=.95;
@@ -3271,7 +3277,8 @@ function resultsCard(){const g=game.rounds[game.rounds.length-1],last=game.round
  const crops_=Object.keys(CROPS).filter(k=>sim.grown[k]);
  const mk=crops_.map(k=>`<tr><td><span class="nm">${cropIcon(k)}${CROPS[k].name}</span></td><td>${g.Q[k]}</td><td>${g.Q[k]?'$'+g.price[k].toFixed(2):'none left'}</td></tr>`).join('');
  const best=Math.max(...g.rev);
- const tm=standOrder().map(t=>{const T=game.teams[t],r=rankOf(t);return`<tr class="${r>=0?'r'+(r+1):''}"><td><span class="nm farm"><span class="rk">${r<0?'':RANKN[r]}</span><i style="background:${TEAMC[t]}"></i>${esc(T.name)}</span></td><td>${Math.round(g.saved[t]*100)}%</td><td class="${g.rev[t]===best&&best>0?'win':''}">${money(g.rev[t])}</td><td class="tot">${money(T.total)}</td></tr>`}).join('');
+ const prev=t=>game.teams[t].total-g.rev[t],fin=standOrder(),before=[0,1,2,3].sort((a,b)=>prev(b)-prev(a)||a-b);
+ const tm=before.map((t,i)=>{const T=game.teams[t],r=rankOf(t);return`<tr data-t="${t}" data-o="${fin.indexOf(t)}" data-rk="${r>=0?RANKN[r]:''}" data-cls="${r>=0?'r'+(r+1):''}"><td><span class="nm farm"><span class="rk"></span><i style="background:${TEAMC[t]}"></i>${esc(T.name)}</span></td><td data-n="${g.saved[t]*100}" data-f="pct" data-d="${i*120}">${Math.round(g.saved[t]*100)}%</td><td class="${g.rev[t]===best&&best>0?'win':''}" data-n="${g.rev[t]}" data-d="${400+i*160}">${money(g.rev[t])}</td><td class="tot" data-n="${T.total}" data-from="${prev(t)}" data-d="${1500+i*160}">${money(T.total)}</td></tr>`}).join('');
  return`<div class="card"><div><h3>Round ${g.round} of ${ROUNDS}</h3><h2>${esc(g.level)}: the market</h2></div>
  <p>Each crop's market pays out ${money(g.pot)} this round, split over every piece harvested on all four farms. Fewer pieces means a higher price.</p>
  ${royalLine(g)}
@@ -3294,14 +3301,13 @@ function finalCard(){const order=standOrder();
  const head=game.rounds.map(g=>`<th>R${g.round}</th>`).join('');
  const rows=order.map(t=>{const r=rankOf(t);return`<tr class="${r>=0?'r'+(r+1):''}"><td><span class="nm farm"><span class="rk">${r<0?'':RANKN[r]}</span><i style="background:${TEAMC[t]}"></i>${esc(game.teams[t].name)}</span></td>${game.rounds.map(g=>`<td>${money(g.rev[t])}</td>`).join('')}<td class="tot">${money(game.teams[t].total)}</td></tr>`}).join('');
  const w=game.teams[order[0]];
- return`<div class="card final"><div><h3>Final standings</h3><h2 class="crown"><span class="farm">${esc(w.name)}</span> wins with ${money(w.total)}</h2></div>
+ return`<div class="card final"><div><h3>Final standings</h3><h2 class="crown"><span class="farm">${esc(w.name)}</span> wins with <span class="amt">${money(w.total)}</span></h2></div>
  <table class="lbt"><tr><th>Team</th>${head}<th>Total</th></tr>${rows}</table>
  ${cropsCard()}
  ${LIVE&&!LIVE.host?'':`<div class="acts"><button class="txt ok" data-act="newgame">New game</button></div>`}</div>`}
 function lobbyCard(){if(LIVE)return LIVE.lobbyCard();
  return`<div class="card"><h1 class="wordmark">Crows</h1>
- <p>Your farm sits beside three rival farms run by the computer. Plant and protect yours, then watch the crows raid all four. Five raids, each harder than the last. The market rewards crops your rivals didn't grow much of.</p>
- <div class="names${game.cpu.filter(x=>!x).length===1?' one':''}">${[0,1,2,3].filter(i=>!game.cpu[i]).map(i=>`<label><i style="background:${TEAMC[i]}"></i><input data-name="${i}" maxlength="18" value="${esc(game.teams[i].name)}" aria-label="Farm ${i+1} name"></label>`).join('')}</div>
+  <div class="names${game.cpu.filter(x=>!x).length===1?' one':''}">${[0,1,2,3].filter(i=>!game.cpu[i]).map(i=>`<label><i style="background:${TEAMC[i]}"></i><input data-name="${i}" maxlength="18" value="${esc(game.teams[i].name)}" aria-label="Farm ${i+1} name"></label>`).join('')}</div>
  <div class="rivals">${[1,2,3].filter(i=>game.cpu[i]).map(i=>`<div><i style="background:${TEAMC[i]}"></i><b class="farm">${esc(game.teams[i].name)}</b></div>`).join('')}</div>
  <div class="opt"><span>Countdown sound</span><button class="txt" data-act="sound" aria-pressed="${game.sound}">${game.sound?'On':'Off'}</button></div>
  <div class="acts"><button class="txt" data-act="newfields">New fields</button><button class="txt ok" data-act="start">Start game</button></div>${LIVELINK?`<p style="margin:12px 0 0;text-align:center;font-size:13.5px;opacity:.8">Playing as a class? <a href="${LIVELINK}" style="color:inherit;font-weight:600">Play with teams on their own screens</a></p>`:''}</div>`}
@@ -3679,7 +3685,7 @@ function setMode(m){game.mode=m;hover=null;
  else setCam(-1);
  $('#report').hidden=!['lobby','results','final'].includes(m);
  if(m==='lobby')$('#report').innerHTML=lobbyCard();
- if(m==='results')$('#report').innerHTML=resultsCard();
+ if(m==='results'){$('#report').innerHTML=resultsCard();tally($('#report'))}
  if(m==='final')$('#report').innerHTML=finalCard();
  $('#report').querySelectorAll('svg').forEach(s=>s.setAttribute('aria-hidden','true'));
  $('#fx').hidden=m!=='countdown';{const b=$('#cdbg');if(m==='countdown'&&CDCLIP){const i=Math.min(ROUNDS,game.round)-1;b.src=CDCLIP[i];b.classList.toggle('late',i===4);b.hidden=false}else b.hidden=true}renderRail();if(LIVE)LIVE.mode(m)}
@@ -3734,7 +3740,7 @@ function railHTML(){if(LIVE)return LIVE.railHTML();const m=game.mode,L=lvl(),T=g
  if(m==='raid'){const n=SPEEDS.indexOf(sim.speed)+1;h+=`<section><div class="group"><button data-act="speed" title="Speed"><svg viewBox="0 0 24 24" fill="currentColor">${[0,1,2].map(i=>`<path d="M${4+i*6} 7l6 5-6 5z" opacity="${i<n?1:.18}"/>`).join('')}</svg><span class="cap">Speed ${sim.speed}×</span></button></div></section>`}
  h+=secStand(m)+secKey(m);
  return h}
-function secRound(){const L=lvl();return `<section><div class="head">Round ${game.round} of ${ROUNDS}</div><div class="lvl">${esc(L.name)}</div><div class="lvlbar">${LEVELS.map((_,i)=>`<b class="${i<game.round?'on':''}"></b>`).join('')}</div><div class="hint">${L.say}</div></section>`}
+function secRound(){const L=lvl();return `<section><div class="head">Round ${game.round} of ${ROUNDS}</div><div class="lvl">${esc(L.name)}</div><div class="lvlbar">${LEVELS.map((_,i)=>`<b class="${i<game.round?'on':''}"></b>`).join('')}</div></section>`}
 function secTools(T){return`  <section><div class="head">Plant</div><div class="group">${Object.keys(CROPS).map(k=>`<button data-act="crop" data-k="${k}" title="${k==='eggs'?'Chickens: paint coop tiles. Every 3 touching tiles get a chicken, which lays an egg on each':CROPS[k].name+', '+CROPS[k].count+' per tile'}"${pr(tool.kind==='crop'&&tool.v===k)}>${cropIcon(k)}<span class="cap">${k==='eggs'?'Chickens':CROPS[k].name}</span></button>`).join('')}</div></section>
   <section><div class="head">Protect</div><div class="group">${Object.entries(SC).map(([k,D])=>`<button class="sc" data-act="sc" data-k="${k}" aria-label="${D.name}" title="${D.name}"${pr(tool.kind==='sc'&&tool.v===k)}>${scIcon(k)}<span class="cap">${D.short}</span></button>`).join('')}</div>
   <div class="group"><button data-act="erase" title="Clear a tile"${pr(tool.kind==='erase')}>${ICON.erase}<span class="cap">Erase</span></button><button data-act="fear" title="Show where scarecrows reach"${pr(showFear)}>${ICON.fear}<span class="cap">Scare zones</span></button></div>${showFear?`<div class="fearkey"><span><i style="background:rgba(40,34,28,.38)"></i>Open</span><span><i style="background:rgba(240,190,60,.75)"></i>Light</span><span><i style="background:rgba(232,120,40,.8)"></i>Strong</span><span><i style="background:rgba(196,48,40,.85)"></i>Overlap</span></div>`:''}</section>
@@ -3797,6 +3803,22 @@ function loop(now){const dt=Math.min(.05,(now-last)/1000);last=now;if(plot){fram
 
 makePaper();makeSky();if(skyURL){document.body.style.backgroundImage=`url(${skyURL})`;document.body.style.backgroundSize='cover';document.body.style.backgroundAttachment='fixed'}else if(paperURL)document.body.style.backgroundImage=`url(${paperURL})`;newPlots('FIELD-0417');samplePlan(0);planCPUs();resize();if(LIVE)LIVE.init();setMode('lobby');
 requestAnimationFrame(loop);
+
+/* end-of-round tally: each number counts up from where it was, then the teams slide into their new order and get their ranks */
+function tally(root){const els=[...root.querySelectorAll('[data-n]')];if(!els.length)return;
+ const fmt=(e,v)=>e.dataset.f==='pct'?Math.round(v)+'%':money(v),D=1100;let t0=null;
+ for(const e of els)e.textContent=fmt(e,+(e.dataset.from||0));
+ const step=now=>{if(!root.isConnected||!els[0].isConnected)return;if(t0==null)t0=now;let busy=false;
+  for(const e of els){const p=Math.min(1,Math.max(0,(now-t0-(+e.dataset.d||0))/D)),k=1-Math.pow(1-p,3),a=+(e.dataset.from||0),b=+e.dataset.n;e.textContent=fmt(e,a+(b-a)*k);if(p<1)busy=true}
+  if(busy)requestAnimationFrame(step);else setTimeout(()=>settle(root),250)};
+ requestAnimationFrame(step)}
+function settle(root){const rows=[...root.querySelectorAll('tr[data-t]')];if(!rows.length||!rows[0].isConnected)return;
+ const par=rows[0].parentNode,top=new Map(rows.map(r=>[r,r.getBoundingClientRect().top]));
+ rows.slice().sort((a,b)=>a.dataset.o-b.dataset.o).forEach(r=>par.appendChild(r));
+ for(const r of rows){const dy=top.get(r)-r.getBoundingClientRect().top;r.style.transition='none';r.style.transform=`translateY(${dy}px)`}
+ par.getBoundingClientRect();
+ for(const r of rows){r.style.transition='transform .55s cubic-bezier(.2,.8,.2,1)';r.style.transform='';
+  const rk=r.querySelector('.rk');if(rk)rk.textContent=r.dataset.rk;if(r.dataset.cls)r.classList.add(r.dataset.cls);r.classList.add('ranked')}}
 
 }
 </script>

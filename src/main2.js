@@ -78,7 +78,8 @@ function resultsCard(){const g=game.rounds[game.rounds.length-1],last=game.round
  const crops_=Object.keys(CROPS).filter(k=>sim.grown[k]);
  const mk=crops_.map(k=>`<tr><td><span class="nm">${cropIcon(k)}${CROPS[k].name}</span></td><td>${g.Q[k]}</td><td>${g.Q[k]?'$'+g.price[k].toFixed(2):'none left'}</td></tr>`).join('');
  const best=Math.max(...g.rev);
- const tm=standOrder().map(t=>{const T=game.teams[t],r=rankOf(t);return`<tr class="${r>=0?'r'+(r+1):''}"><td><span class="nm farm"><span class="rk">${r<0?'':RANKN[r]}</span><i style="background:${TEAMC[t]}"></i>${esc(T.name)}</span></td><td>${Math.round(g.saved[t]*100)}%</td><td class="${g.rev[t]===best&&best>0?'win':''}">${money(g.rev[t])}</td><td class="tot">${money(T.total)}</td></tr>`}).join('');
+ const prev=t=>game.teams[t].total-g.rev[t],fin=standOrder(),before=[0,1,2,3].sort((a,b)=>prev(b)-prev(a)||a-b);
+ const tm=before.map((t,i)=>{const T=game.teams[t],r=rankOf(t);return`<tr data-t="${t}" data-o="${fin.indexOf(t)}" data-rk="${r>=0?RANKN[r]:''}" data-cls="${r>=0?'r'+(r+1):''}"><td><span class="nm farm"><span class="rk"></span><i style="background:${TEAMC[t]}"></i>${esc(T.name)}</span></td><td data-n="${g.saved[t]*100}" data-f="pct" data-d="${i*120}">${Math.round(g.saved[t]*100)}%</td><td class="${g.rev[t]===best&&best>0?'win':''}" data-n="${g.rev[t]}" data-d="${400+i*160}">${money(g.rev[t])}</td><td class="tot" data-n="${T.total}" data-from="${prev(t)}" data-d="${1500+i*160}">${money(T.total)}</td></tr>`}).join('');
  return`<div class="card"><div><h3>Round ${g.round} of ${ROUNDS}</h3><h2>${esc(g.level)}: the market</h2></div>
  <p>Each crop's market pays out ${money(g.pot)} this round, split over every piece harvested on all four farms. Fewer pieces means a higher price.</p>
  ${royalLine(g)}
@@ -101,14 +102,13 @@ function finalCard(){const order=standOrder();
  const head=game.rounds.map(g=>`<th>R${g.round}</th>`).join('');
  const rows=order.map(t=>{const r=rankOf(t);return`<tr class="${r>=0?'r'+(r+1):''}"><td><span class="nm farm"><span class="rk">${r<0?'':RANKN[r]}</span><i style="background:${TEAMC[t]}"></i>${esc(game.teams[t].name)}</span></td>${game.rounds.map(g=>`<td>${money(g.rev[t])}</td>`).join('')}<td class="tot">${money(game.teams[t].total)}</td></tr>`}).join('');
  const w=game.teams[order[0]];
- return`<div class="card final"><div><h3>Final standings</h3><h2 class="crown"><span class="farm">${esc(w.name)}</span> wins with ${money(w.total)}</h2></div>
+ return`<div class="card final"><div><h3>Final standings</h3><h2 class="crown"><span class="farm">${esc(w.name)}</span> wins with <span class="amt">${money(w.total)}</span></h2></div>
  <table class="lbt"><tr><th>Team</th>${head}<th>Total</th></tr>${rows}</table>
  ${cropsCard()}
  ${LIVE&&!LIVE.host?'':`<div class="acts"><button class="txt ok" data-act="newgame">New game</button></div>`}</div>`}
 function lobbyCard(){if(LIVE)return LIVE.lobbyCard();
  return`<div class="card"><h1 class="wordmark">Crows</h1>
- <p>Your farm sits beside three rival farms run by the computer. Plant and protect yours, then watch the crows raid all four. Five raids, each harder than the last. The market rewards crops your rivals didn't grow much of.</p>
- <div class="names${game.cpu.filter(x=>!x).length===1?' one':''}">${[0,1,2,3].filter(i=>!game.cpu[i]).map(i=>`<label><i style="background:${TEAMC[i]}"></i><input data-name="${i}" maxlength="18" value="${esc(game.teams[i].name)}" aria-label="Farm ${i+1} name"></label>`).join('')}</div>
+  <div class="names${game.cpu.filter(x=>!x).length===1?' one':''}">${[0,1,2,3].filter(i=>!game.cpu[i]).map(i=>`<label><i style="background:${TEAMC[i]}"></i><input data-name="${i}" maxlength="18" value="${esc(game.teams[i].name)}" aria-label="Farm ${i+1} name"></label>`).join('')}</div>
  <div class="rivals">${[1,2,3].filter(i=>game.cpu[i]).map(i=>`<div><i style="background:${TEAMC[i]}"></i><b class="farm">${esc(game.teams[i].name)}</b></div>`).join('')}</div>
  <div class="opt"><span>Countdown sound</span><button class="txt" data-act="sound" aria-pressed="${game.sound}">${game.sound?'On':'Off'}</button></div>
  <div class="acts"><button class="txt" data-act="newfields">New fields</button><button class="txt ok" data-act="start">Start game</button></div>${LIVELINK?`<p style="margin:12px 0 0;text-align:center;font-size:13.5px;opacity:.8">Playing as a class? <a href="${LIVELINK}" style="color:inherit;font-weight:600">Play with teams on their own screens</a></p>`:''}</div>`}

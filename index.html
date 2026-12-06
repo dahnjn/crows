@@ -148,6 +148,33 @@ button svg{width:30px;height:30px;display:block}
 .chart .hint{width:150px}
 .names{grid-template-columns:1fr}
 }
+
+/* leaderboard: crown-font ranks and money, best team first */
+.head.lbh,.lbh{display:flex;align-items:center;gap:8px;font:900 12.5px/1 "Cinzel Decorative","Trajan Pro",Georgia,serif;letter-spacing:.08em;text-transform:none;color:var(--ink);padding:0}
+.lbh::before,.lbh::after{content:"";flex:1;height:1px;background:linear-gradient(90deg,transparent,var(--mute))}
+.lbh::after{background:linear-gradient(90deg,var(--mute),transparent)}
+.lbsub{font-size:11px;color:var(--mute);text-align:center;margin-top:-4px}
+.stand{gap:5px}
+.stand>div.lb{grid-template-columns:20px 10px minmax(0,1fr) auto;gap:6px;padding:7px 9px 7px 6px;border-radius:10px;background:var(--card);box-shadow:inset 0 0 0 1px var(--line)}
+.stand .lb .tr{grid-column:3/5;margin-top:0}
+.rk{font:900 12px/1 "Cinzel Decorative","Trajan Pro",Georgia,serif;color:var(--mute);text-align:center;letter-spacing:.02em}
+.r1 .rk{color:#b8891f}.r2 .rk{color:#8b8f99}.r3 .rk{color:#a8673a}
+.stand>div.lb.r1{background:linear-gradient(100deg,rgba(232,194,58,.24),rgba(232,194,58,.04)),var(--card);box-shadow:inset 0 0 0 1px rgba(184,137,31,.55)}
+.stand .lb b{font:900 12.5px/1 "Cinzel Decorative","Trajan Pro",Georgia,serif;letter-spacing:.02em}
+.card .lbt td.tot{font:900 13px/1 "Cinzel Decorative","Trajan Pro",Georgia,serif}
+.card .lbt tr.r1 td{background:rgba(232,194,58,.14)}
+.card .lbt .rk{width:18px;flex:none;text-align:left}
+.card h2.crown{font:900 21px/1.2 "Cinzel Decorative","Trajan Pro",Georgia,serif;letter-spacing:.02em;color:#2a1f36}
+.card h2.crown .farm{color:#7a5a12}
+.card .lbh{color:#3b3229;font-size:13px}
+.card .lbh::before{background:linear-gradient(90deg,transparent,#c9b48a)}
+.card .lbh::after{background:linear-gradient(90deg,#c9b48a,transparent)}
+.mvc{display:flex;flex-direction:column;gap:10px}
+.mvtop{display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:12px;background:linear-gradient(100deg,rgba(232,194,58,.24),rgba(232,194,58,.05));box-shadow:inset 0 0 0 1px rgba(184,137,31,.5)}
+.mvtop svg{width:40px;height:40px;flex:none}
+.mvtop b{display:block;font:900 17px/1.15 "Cinzel Decorative","Trajan Pro",Georgia,serif;color:#2a1f36}
+.mvtop span{font-size:12.5px;color:#6f6352}
+.card td.rn{font:900 12px/1 "Cinzel Decorative","Trajan Pro",Georgia,serif;color:#94876f}
 </style>
 
 <div class="app">
@@ -655,23 +682,32 @@ function resultsCard(){const g=game.rounds[game.rounds.length-1],last=game.round
  const crops_=Object.keys(CROPS).filter(k=>sim.grown[k]);
  const mk=crops_.map(k=>`<tr><td><span class="nm">${cropIcon(k)}${CROPS[k].name}</span></td><td>${g.Q[k]}</td><td>${g.Q[k]?'$'+g.price[k].toFixed(2):'none left'}</td></tr>`).join('');
  const best=Math.max(...g.rev);
- const tm=game.teams.map((T,t)=>`<tr><td><span class="nm farm"><i style="background:${TEAMC[t]}"></i>${esc(T.name)}</span></td><td>${Math.round(g.saved[t]*100)}%</td><td class="${g.rev[t]===best&&best>0?'win':''}">${money(g.rev[t])}</td><td>${money(T.total)}</td></tr>`).join('');
+ const tm=standOrder().map(t=>{const T=game.teams[t],r=rankOf(t);return`<tr class="${r>=0?'r'+(r+1):''}"><td><span class="nm farm"><span class="rk">${r<0?'':RANKN[r]}</span><i style="background:${TEAMC[t]}"></i>${esc(T.name)}</span></td><td>${Math.round(g.saved[t]*100)}%</td><td class="${g.rev[t]===best&&best>0?'win':''}">${money(g.rev[t])}</td><td class="tot">${money(T.total)}</td></tr>`}).join('');
  return`<div class="card"><div><h3>Round ${g.round} of ${ROUNDS}</h3><h2>${esc(g.level)}: the market</h2></div>
  <p>Each crop's market pays out ${money(g.pot)} this round, split over every piece harvested on all four farms. Fewer pieces means a higher price.</p>
  ${royalLine(g)}
  <table><tr><th>Crop</th><th>Harvested</th><th>Price each</th></tr>${mk||'<tr><td colspan="3">Nothing was grown.</td></tr>'}</table>
- <table><tr><th>Team</th><th>Saved</th><th>This round</th><th>Total</th></tr>${tm}</table>
+ <table class="lbt"><tr><th>Team</th><th>Saved</th><th>This round</th><th>Total</th></tr>${tm}</table>
  ${LIVE&&!LIVE.host?LIVE.waitLine():`<div class="acts"><button class="txt ok" data-act="${last?'final':'nextround'}">${last?'Final standings':'Next round'} <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"/></svg></button></div>`}</div>`}
 function royalLine(g){const H=(g.heads||[]).reduce((a,b)=>a+b,0),Wr=(g.wires||[]).reduce((a,b)=>a+b,0),me=LIVE?LIVE.me:firstHuman(),bits=[],ofy=n=>me<0?'':` (${n} of yours)`;
  if(H)bits.push(`the King Crow took ${H} scarecrow head${H>1?'s':''}${ofy(g.heads[me])}`);
  if(Wr)bits.push(`the Queen Crow cut the wiring on ${Wr} robot${Wr>1?'s':''}${ofy(g.wires[me])}`);
  return bits.length?`<p>This round ${bits.join(', and ')}. Everything is mended before the next round.</p>`:''}
-function finalCard(){const order=game.teams.map((T,t)=>t).sort((a,b)=>game.teams[b].total-game.teams[a].total);
+/* the crop that paid the most per piece: in each round, and over the whole game (everything paid for it / every piece of it sold) */
+function bestCrops(){const per=game.rounds.map(g=>{let k=null;for(const c in g.price)if(g.Q[c]&&(!k||g.price[c]>g.price[k]))k=c;return k?{round:g.round,k,p:g.price[k],q:g.Q[k]}:{round:g.round,k:null}});
+ const paid={},pcs={};for(const g of game.rounds)for(const c in g.Q)if(g.Q[c]){paid[c]=(paid[c]||0)+g.pot;pcs[c]=(pcs[c]||0)+g.Q[c]}
+ let all=null;for(const c in paid){const p=paid[c]/pcs[c];if(!all||p>all.p)all={k:c,p,q:pcs[c]}}return{per,all}}
+function cropsCard(){const B=bestCrops();if(!B.all)return'';const nm=k=>`<span class="nm">${cropIcon(k)}${CROPS[k].name}</span>`;
+ return`<div class="mvc"><div class="lbh"><span>Most valuable crop</span></div>
+ <div class="mvtop">${cropIcon(B.all.k)}<div><b>${CROPS[B.all.k].name}</b><span>$${B.all.p.toFixed(2)} a piece across all ${game.rounds.length} rounds</span></div></div>
+ <table><tr><th>Round</th><th>Most valuable</th><th>Price each</th></tr>${B.per.map(r=>`<tr><td class="rn">${RANKN[r.round-1]}</td><td>${r.k?nm(r.k):'Nothing harvested'}</td><td>${r.k?'$'+r.p.toFixed(2):''}</td></tr>`).join('')}</table></div>`}
+function finalCard(){const order=standOrder();
  const head=game.rounds.map(g=>`<th>R${g.round}</th>`).join('');
- const rows=order.map((t,i)=>`<tr><td><span class="nm farm"><i style="background:${TEAMC[t]}"></i>${esc(game.teams[t].name)}</span></td>${game.rounds.map(g=>`<td>${money(g.rev[t])}</td>`).join('')}<td class="${i===0?'win':''}">${money(game.teams[t].total)}</td></tr>`).join('');
+ const rows=order.map(t=>{const r=rankOf(t);return`<tr class="${r>=0?'r'+(r+1):''}"><td><span class="nm farm"><span class="rk">${r<0?'':RANKN[r]}</span><i style="background:${TEAMC[t]}"></i>${esc(game.teams[t].name)}</span></td>${game.rounds.map(g=>`<td>${money(g.rev[t])}</td>`).join('')}<td class="tot">${money(game.teams[t].total)}</td></tr>`}).join('');
  const w=game.teams[order[0]];
- return`<div class="card"><div><h3>Final standings</h3><h2><span class="farm">${esc(w.name)}</span> wins with ${money(w.total)}</h2></div>
- <table><tr><th>Team</th>${head}<th>Total</th></tr>${rows}</table>
+ return`<div class="card final"><div><h3>Final standings</h3><h2 class="crown"><span class="farm">${esc(w.name)}</span> wins with ${money(w.total)}</h2></div>
+ <table class="lbt"><tr><th>Team</th>${head}<th>Total</th></tr>${rows}</table>
+ ${cropsCard()}
  ${LIVE&&!LIVE.host?'':`<div class="acts"><button class="txt ok" data-act="newgame">New game</button></div>`}</div>`}
 function lobbyCard(){if(LIVE)return LIVE.lobbyCard();
  return`<div class="card"><h1 class="wordmark">Crows</h1>
@@ -1118,12 +1154,17 @@ function secTools(T){return`  <section><div class="head">Plant</div><div class="
    <div class="hint">Each strike clears birds off a wide patch, but wipes out the tile it hits and badly damages the eight around it. One to three is usually plenty.</div></section>
   <section><div class="head">Your farm</div><div class="group"><button data-act="sample" title="Load a sample farm">${ICON.sample}<span class="cap">Sample</span></button><button data-act="clear" title="Clear your farm">${ICON.clear}<span class="cap">Clear</span></button></div></section>`}
 function secStand(m){if(m==='lobby')return'';const live=m==='raid'||m==='countdown';
- return `<div class="sep"></div><section><div class="head">${live?'Harvest left':'Money so far'}</div><div class="stand" id="stand">${standHTML()}</div></section>`}
+ return `<div class="sep"></div><section><div class="head lbh"><span>Leaderboard</span></div>${live?'<div class="lbsub">Harvest left this raid</div>':''}<div class="stand" id="stand">${standHTML()}</div></section>`}
+/* teams by total money, best first; equal totals share a rank, and nobody is ranked before any money is in */
+const RANKN=['I','II','III','IV','V'];
+function standOrder(){return[0,1,2,3].sort((a,b)=>game.teams[b].total-game.teams[a].total||a-b)}
+function rankOf(t){const v=game.teams[t].total;return Math.max(...game.teams.map(T=>T.total))>0?game.teams.filter(T=>T.total>v).length:-1}
 function secKey(m){return`<div class="sep"></div><section>${m==='lobby'?'':`<div class="head">${m==='raid'||m==='results'?'This wave':'Next wave'}</div>`}<div class="key">${(()=>{const mix=waveMix();return[1,2,3].map(k=>`<div${m!=='lobby'&&!mix[k]?' class="none"':''}><canvas data-kind="${k}" width="168" height="120"></canvas><div><b>${CK[k].name}</b>${m!=='lobby'?`<span class="ct">${mix[k]?mix[k]:'none'}</span>`:''}</div></div>`).join('')+[4,5].map(k=>{const on=game.round>=ROYAL[k].from;
   return`<div class="royal${m!=='lobby'&&!on?' none':''}"><canvas data-kind="${k}" width="168" height="120"></canvas><div><b>${CK[k].name}</b>${m!=='lobby'&&on?'<span class="ct">1</span>':`<span class="ct when">From round ${ROYAL[k].from}</span>`}</div></div>`}).join('')})()}</div></section>`}
 function standHTML(){const live=game.mode==='raid'&&sim.startTeam;let v=null;if(live)v=teamValue();
- return game.teams.map((T,t)=>{if(live){const p=sim.startTeam[t]?v.t[t]/sim.startTeam[t]:0;return`<div><i style="background:${TEAMC[t]}"></i><span class="farm">${esc(T.name)}</span><b>${Math.round(p*100)}%</b><div class="tr"><u style="width:${p*100}%;background:${TEAMC[t]}"></u></div></div>`}
-  return`<div><i style="background:${TEAMC[t]}"></i><span class="farm">${esc(T.name)}</span><b>${money(T.total)}</b></div>`}).join('')}
+ return standOrder().map(t=>{const T=game.teams[t],r=rankOf(t),rk=`<span class="rk">${r<0?'':RANKN[r]}</span>`,cls=`lb${r>=0?' r'+(r+1):''}`;
+  if(live){const p=sim.startTeam[t]?v.t[t]/sim.startTeam[t]:0;return`<div class="${cls}">${rk}<i style="background:${TEAMC[t]}"></i><span class="farm">${esc(T.name)}</span><b>${Math.round(p*100)}%</b><div class="tr"><u style="width:${p*100}%;background:${TEAMC[t]}"></u></div></div>`}
+  return`<div class="${cls}">${rk}<i style="background:${TEAMC[t]}"></i><span class="farm">${esc(T.name)}</span><b>${money(T.total)}</b></div>`}).join('')}
 function renderRail(){const el=$('#rail');el.innerHTML=railHTML();el.querySelectorAll('svg').forEach(s=>s.setAttribute('aria-hidden','true'));el.querySelectorAll('canvas[data-kind]').forEach(c=>drawCrowIcon(c,+c.dataset.kind));updLive()}
 function updLive(){const m=game.mode,p=$('#pill');if(LIVE&&LIVE.updLive(p))return;
  const ck=$('#clock');if(ck&&game.setupSecs){ck.textContent=fmt(game.left);ck.classList.toggle('low',game.left<=10)}

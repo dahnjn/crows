@@ -144,6 +144,33 @@ button svg{width:30px;height:30px;display:block}
 .chart .hint{width:150px}
 .names{grid-template-columns:1fr}
 }
+
+/* leaderboard: crown-font ranks and money, best team first */
+.head.lbh,.lbh{display:flex;align-items:center;gap:8px;font:900 12.5px/1 "Cinzel Decorative","Trajan Pro",Georgia,serif;letter-spacing:.08em;text-transform:none;color:var(--ink);padding:0}
+.lbh::before,.lbh::after{content:"";flex:1;height:1px;background:linear-gradient(90deg,transparent,var(--mute))}
+.lbh::after{background:linear-gradient(90deg,var(--mute),transparent)}
+.lbsub{font-size:11px;color:var(--mute);text-align:center;margin-top:-4px}
+.stand{gap:5px}
+.stand>div.lb{grid-template-columns:20px 10px minmax(0,1fr) auto;gap:6px;padding:7px 9px 7px 6px;border-radius:10px;background:var(--card);box-shadow:inset 0 0 0 1px var(--line)}
+.stand .lb .tr{grid-column:3/5;margin-top:0}
+.rk{font:900 12px/1 "Cinzel Decorative","Trajan Pro",Georgia,serif;color:var(--mute);text-align:center;letter-spacing:.02em}
+.r1 .rk{color:#b8891f}.r2 .rk{color:#8b8f99}.r3 .rk{color:#a8673a}
+.stand>div.lb.r1{background:linear-gradient(100deg,rgba(232,194,58,.24),rgba(232,194,58,.04)),var(--card);box-shadow:inset 0 0 0 1px rgba(184,137,31,.55)}
+.stand .lb b{font:900 12.5px/1 "Cinzel Decorative","Trajan Pro",Georgia,serif;letter-spacing:.02em}
+.card .lbt td.tot{font:900 13px/1 "Cinzel Decorative","Trajan Pro",Georgia,serif}
+.card .lbt tr.r1 td{background:rgba(232,194,58,.14)}
+.card .lbt .rk{width:18px;flex:none;text-align:left}
+.card h2.crown{font:900 21px/1.2 "Cinzel Decorative","Trajan Pro",Georgia,serif;letter-spacing:.02em;color:#2a1f36}
+.card h2.crown .farm{color:#7a5a12}
+.card .lbh{color:#3b3229;font-size:13px}
+.card .lbh::before{background:linear-gradient(90deg,transparent,#c9b48a)}
+.card .lbh::after{background:linear-gradient(90deg,#c9b48a,transparent)}
+.mvc{display:flex;flex-direction:column;gap:10px}
+.mvtop{display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:12px;background:linear-gradient(100deg,rgba(232,194,58,.24),rgba(232,194,58,.05));box-shadow:inset 0 0 0 1px rgba(184,137,31,.5)}
+.mvtop svg{width:40px;height:40px;flex:none}
+.mvtop b{display:block;font:900 17px/1.15 "Cinzel Decorative","Trajan Pro",Georgia,serif;color:#2a1f36}
+.mvtop span{font-size:12.5px;color:#6f6352}
+.card td.rn{font:900 12px/1 "Cinzel Decorative","Trajan Pro",Georgia,serif;color:#94876f}
 </style>
 
 <div class="app">

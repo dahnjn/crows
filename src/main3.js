@@ -153,12 +153,17 @@ function secTools(T){return`  <section><div class="head">Plant</div><div class="
    <div class="hint">Each strike clears birds off a wide patch, but wipes out the tile it hits and badly damages the eight around it. One to three is usually plenty.</div></section>
   <section><div class="head">Your farm</div><div class="group"><button data-act="sample" title="Load a sample farm">${ICON.sample}<span class="cap">Sample</span></button><button data-act="clear" title="Clear your farm">${ICON.clear}<span class="cap">Clear</span></button></div></section>`}
 function secStand(m){if(m==='lobby')return'';const live=m==='raid'||m==='countdown';
- return `<div class="sep"></div><section><div class="head">${live?'Harvest left':'Money so far'}</div><div class="stand" id="stand">${standHTML()}</div></section>`}
+ return `<div class="sep"></div><section><div class="head lbh"><span>Leaderboard</span></div>${live?'<div class="lbsub">Harvest left this raid</div>':''}<div class="stand" id="stand">${standHTML()}</div></section>`}
+/* teams by total money, best first; equal totals share a rank, and nobody is ranked before any money is in */
+const RANKN=['I','II','III','IV','V'];
+function standOrder(){return[0,1,2,3].sort((a,b)=>game.teams[b].total-game.teams[a].total||a-b)}
+function rankOf(t){const v=game.teams[t].total;return Math.max(...game.teams.map(T=>T.total))>0?game.teams.filter(T=>T.total>v).length:-1}
 function secKey(m){return`<div class="sep"></div><section>${m==='lobby'?'':`<div class="head">${m==='raid'||m==='results'?'This wave':'Next wave'}</div>`}<div class="key">${(()=>{const mix=waveMix();return[1,2,3].map(k=>`<div${m!=='lobby'&&!mix[k]?' class="none"':''}><canvas data-kind="${k}" width="168" height="120"></canvas><div><b>${CK[k].name}</b>${m!=='lobby'?`<span class="ct">${mix[k]?mix[k]:'none'}</span>`:''}</div></div>`).join('')+[4,5].map(k=>{const on=game.round>=ROYAL[k].from;
   return`<div class="royal${m!=='lobby'&&!on?' none':''}"><canvas data-kind="${k}" width="168" height="120"></canvas><div><b>${CK[k].name}</b>${m!=='lobby'&&on?'<span class="ct">1</span>':`<span class="ct when">From round ${ROYAL[k].from}</span>`}</div></div>`}).join('')})()}</div></section>`}
 function standHTML(){const live=game.mode==='raid'&&sim.startTeam;let v=null;if(live)v=teamValue();
- return game.teams.map((T,t)=>{if(live){const p=sim.startTeam[t]?v.t[t]/sim.startTeam[t]:0;return`<div><i style="background:${TEAMC[t]}"></i><span class="farm">${esc(T.name)}</span><b>${Math.round(p*100)}%</b><div class="tr"><u style="width:${p*100}%;background:${TEAMC[t]}"></u></div></div>`}
-  return`<div><i style="background:${TEAMC[t]}"></i><span class="farm">${esc(T.name)}</span><b>${money(T.total)}</b></div>`}).join('')}
+ return standOrder().map(t=>{const T=game.teams[t],r=rankOf(t),rk=`<span class="rk">${r<0?'':RANKN[r]}</span>`,cls=`lb${r>=0?' r'+(r+1):''}`;
+  if(live){const p=sim.startTeam[t]?v.t[t]/sim.startTeam[t]:0;return`<div class="${cls}">${rk}<i style="background:${TEAMC[t]}"></i><span class="farm">${esc(T.name)}</span><b>${Math.round(p*100)}%</b><div class="tr"><u style="width:${p*100}%;background:${TEAMC[t]}"></u></div></div>`}
+  return`<div class="${cls}">${rk}<i style="background:${TEAMC[t]}"></i><span class="farm">${esc(T.name)}</span><b>${money(T.total)}</b></div>`}).join('')}
 function renderRail(){const el=$('#rail');el.innerHTML=railHTML();el.querySelectorAll('svg').forEach(s=>s.setAttribute('aria-hidden','true'));el.querySelectorAll('canvas[data-kind]').forEach(c=>drawCrowIcon(c,+c.dataset.kind));updLive()}
 function updLive(){const m=game.mode,p=$('#pill');if(LIVE&&LIVE.updLive(p))return;
  const ck=$('#clock');if(ck&&game.setupSecs){ck.textContent=fmt(game.left);ck.classList.toggle('low',game.left<=10)}

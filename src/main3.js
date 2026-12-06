@@ -35,6 +35,11 @@ function draw(){const x=ctx;x.setTransform(1,0,0,1,0,0);x.clearRect(0,0,cv.width
  const live=crows.slice().sort((a,b)=>a.z-b.z);
  for(const c of live)drawCrow(x,c,true);
  for(const c of live)drawCrow(x,c,false);
+ /* royals fly above the flock, each with a glowing ring so you can pick them out */
+ for(const g of royals)if(g.st!=='wait')drawCrow(x,g,true);
+ for(const g of royals){if(g.st==='wait')continue;const p=.5+.5*Math.sin(sim.t*4+g.seed),r=g.size*CS*.34*(1+g.z*.32);
+  x.strokeStyle=g.kind===4?`rgba(240,190,70,${.45+.35*p})`:`rgba(110,230,220,${.45+.35*p})`;x.lineWidth=(2+p*1.5)/S;x.beginPath();x.arc(g.x,g.y,r,0,7);x.stroke();
+  drawCrow(x,g,false)}
  for(const g of rings){const a=1-g.t/.8;x.strokeStyle=`rgba(29,29,27,${a*.4})`;x.lineWidth=1.5/S;x.beginPath();x.arc(g.x,g.y,.2+g.t*1.6,0,7);x.stroke()}
  for(const h of hawks)drawHawk(x,h,true);
  for(const h of hawks)drawHawk(x,h,false);
@@ -87,8 +92,8 @@ function setMode(m){game.mode=m;hover=null;
 function nextTeam(){if(charting)endChart();let t=game.team+1;while(t<4&&game.cpu[t])t++;if(t<4){game.team=t;setMode('setup')}else{planCPUs();setMode('ready')}}
 function firstHuman(){return Math.max(0,game.cpu.indexOf(false))}
 function releaseCrows(){if(!anyCrops()){const g=$('#go');if(g){g.classList.remove('nudge');void g.offsetWidth;g.classList.add('nudge')}return}game.cd=0;game.lastN=0;setMode('countdown')}
-function replantAll(){for(const row of crops)for(const cp of row)if(cp){cp.hp=100;cp.b=-1}regroupHens();cropAll=true;hawks=[]}
-function startGame(){for(let t=0;t<4;t++)clearFarm(t);game.round=1;game.team=firstHuman();game.rounds=[];game.teams.forEach(T=>{T.total=0;T.last=0;T.hawks=0});sim.phase='idle';sim.startTeam=null;hawks=[];setMode('setup')}
+function replantAll(){resetRoyalDamage();royals=[];for(const row of crops)for(const cp of row)if(cp){cp.hp=100;cp.b=-1}regroupHens();cropAll=true;hawks=[]}
+function startGame(){for(let t=0;t<4;t++)clearFarm(t);game.round=1;game.team=firstHuman();game.rounds=[];game.teams.forEach(T=>{T.total=0;T.last=0;T.hawks=0});sim.phase='idle';sim.startTeam=null;hawks=[];royals=[];setMode('setup')}
 function act(a,el){
  switch(a){
  case'start':startGame();break;
@@ -140,7 +145,8 @@ function railHTML(){const m=game.mode,L=lvl(),T=game.teams[game.team];let h='';
  if(m==='raid'){const n=SPEEDS.indexOf(sim.speed)+1;h+=`<section><div class="group"><button data-act="speed" title="Speed"><svg viewBox="0 0 24 24" fill="currentColor">${[0,1,2].map(i=>`<path d="M${4+i*6} 7l6 5-6 5z" opacity="${i<n?1:.18}"/>`).join('')}</svg><span class="cap">Speed ${sim.speed}×</span></button></div></section>`}
  if(m!=='lobby'){const live=m==='raid'||m==='countdown';
   h+=`<div class="sep"></div><section><div class="head">${live?'Harvest left':'Money so far'}</div><div class="stand" id="stand">${standHTML()}</div></section>`}
- h+=`<div class="sep"></div><section><div class="head">${m==='lobby'?'Crows':m==='raid'||m==='results'?'This wave':'Next wave'}</div><div class="key">${(()=>{const mix=waveMix();return[1,2,3].map(k=>`<div${m!=='lobby'&&!mix[k]?' class="none"':''}><canvas data-kind="${k}" width="168" height="120"></canvas><div><b>${CK[k].name}</b>${m!=='lobby'?`<span class="ct">${mix[k]?mix[k]:'none'}</span>`:''}</div></div>`).join('')})()}</div></section>`;
+ h+=`<div class="sep"></div><section><div class="head">${m==='lobby'?'Crows':m==='raid'||m==='results'?'This wave':'Next wave'}</div><div class="key">${(()=>{const mix=waveMix();return[1,2,3].map(k=>`<div${m!=='lobby'&&!mix[k]?' class="none"':''}><canvas data-kind="${k}" width="168" height="120"></canvas><div><b>${CK[k].name}</b>${m!=='lobby'?`<span class="ct">${mix[k]?mix[k]:'none'}</span>`:''}</div></div>`).join('')+[4,5].map(k=>{const on=game.round>=ROYAL[k].from;
+  return`<div class="royal${m!=='lobby'&&!on?' none':''}"><canvas data-kind="${k}" width="168" height="120"></canvas><div><b>${CK[k].name}</b>${m!=='lobby'&&on?'<span class="ct">1</span>':`<span class="ct when">From round ${ROYAL[k].from}</span>`}</div></div>`}).join('')})()}</div></section>`;
  return h}
 function standHTML(){const live=game.mode==='raid'&&sim.startTeam;let v=null;if(live)v=teamValue();
  return game.teams.map((T,t)=>{if(live){const p=sim.startTeam[t]?v.t[t]/sim.startTeam[t]:0;return`<div><i style="background:${TEAMC[t]}"></i><span class="farm">${esc(T.name)}</span><b>${Math.round(p*100)}%</b><div class="tr"><u style="width:${p*100}%;background:${TEAMC[t]}"></u></div></div>`}
@@ -150,7 +156,7 @@ function updLive(){const m=game.mode,p=$('#pill');
  const ck=$('#clock');if(ck&&game.setupSecs){ck.textContent=fmt(game.left);ck.classList.toggle('low',game.left<=10)}
  if(m==='raid'){const s=$('#stand');if(s)s.innerHTML=standHTML()}
  if(m==='setup'){p.hidden=false;p.innerHTML=`<div class="pr"><i style="background:${TEAMC[game.team]}"></i><span class="farm">${esc(game.teams[game.team].name)}</span>${game.setupSecs?`<b class="${game.left<=10?'low':''}">${game.paused?'Paused':fmt(game.left)}</b>`:''}</div>`}
- else if(m==='raid'){p.hidden=false;p.innerHTML=`<div class="pr"><span>Round ${game.round} · ${esc(lvl().name)}</span></div><div class="bar"><u style="width:${Math.min(100,sim.rt/RAID_LEN*100)}%"></u></div>`}
+ else if(m==='raid'){p.hidden=false;p.innerHTML=`<div class="pr"><span>Round ${game.round} · ${esc(lvl().name)}${royalKinds().map(k=>' · '+CK[k].name).join('')}</span></div><div class="bar"><u style="width:${Math.min(100,sim.rt/RAID_LEN*100)}%"></u></div>`}
  else if(m==='ready'){p.hidden=false;p.innerHTML=`<div class="pr"><span>Round ${game.round} · ${esc(lvl().name)} is coming</span></div>`}
  else p.hidden=true}
 

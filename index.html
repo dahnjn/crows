@@ -92,7 +92,8 @@ button svg{width:30px;height:30px;display:block}
 .key canvas{width:84px;height:60px}
 .key .ct{display:block;font:700 22px/1.1 system-ui,sans-serif;color:var(--ink);font-variant-numeric:tabular-nums}
 .key .none{opacity:.4}
-.key .none .ct{font-size:13px;font-weight:600;color:var(--mute)}
+.key .none .ct,.key .ct.when{font-size:13px;font-weight:600;color:var(--mute)}
+.key .royal b{font-family:"Cinzel Decorative",Georgia,serif;font-weight:900;font-size:12.5px;letter-spacing:.01em}
 .key b{display:block;font-size:13px;font-weight:600}
 .key span{display:block;font-size:11px;line-height:1.25;color:var(--mute)}
 .chart{position:absolute;left:50%;bottom:16px;transform:translateX(-50%);display:flex;gap:8px;align-items:center}
@@ -197,13 +198,16 @@ const FARMFONT='600 "Fraunces","Iowan Old Style",Georgia,serif',TITLEFONT='"Cinz
 const CK={
  1:{name:'Crow',say:'Small and quick. Scared off by scarecrows and robots.',body:'#2a1f36',wing:'#241a30',head:'#2a1f36',tail:'fan',beak:.12,bw:.024,sheen:'rgba(170,130,245,.7)',scale:.85},
  2:{name:'Hooded crow',say:'Grey back, black hood. Hops about, eats slowly near scarecrows.',body:'#c9c3cf',wing:'#221a2b',head:'#1f1828',tail:'fan',beak:.12,bw:.024,sheen:'rgba(160,125,230,.35)',scale:1.02},
- 3:{name:'Raven',say:'Big, purple and clever. Never scared off; hunts weak spots and slows in heavy defences.',body:'#4b2b72',wing:'#3a1f5c',head:'#43265f',tail:'wedge',beak:.17,bw:.032,sheen:'rgba(205,165,255,.65)',scale:1.5,ruff:true}};
+ 3:{name:'Raven',say:'Big, purple and clever. Never scared off; hunts weak spots and slows in heavy defences.',body:'#4b2b72',wing:'#3a1f5c',head:'#43265f',tail:'wedge',beak:.17,bw:.032,sheen:'rgba(205,165,255,.65)',scale:1.5,ruff:true},
+ /* the royals: far bigger, never scared, never eat; they go after your defences instead */
+ 4:{name:'King Crow',say:'Arrives in round 3. Lands on scarecrows and takes their heads off.',body:'#141018',wing:'#0d0a11',head:'#141018',tail:'wedge',beak:.17,bw:.034,sheen:'rgba(244,200,92,.9)',scale:3,ruff:true,royal:'king'},
+ 5:{name:'Queen Crow',say:'Arrives in round 4. Lands on robots and pulls out their wiring.',body:'#173a4c',wing:'#0f2a3a',head:'#1a4256',tail:'wedge',beak:.15,bw:.028,sheen:'rgba(150,240,228,.9)',scale:2.75,royal:'queen'}};
 const LEVELS=[
  {name:'Stragglers',say:'A few hungry crows.',mult:.55,share:[.8,.2,0],hunger:1.25},
  {name:'Flock',say:'A bigger flock, with hooded crows.',mult:.75,share:[.65,.25,.1],hunger:1.3},
- {name:'Murder',say:'Ravens join in.',mult:1,share:[.55,.27,.18],hunger:1.3},
- {name:'Storm',say:'Bigger, hungrier, more ravens.',mult:1.25,share:[.45,.3,.25],hunger:1.5},
- {name:'Plague',say:'The whole sky. A third are ravens.',mult:1.5,share:[.35,.3,.35],hunger:1.85}];
+ {name:'Murder',say:'Ravens join in, and the King Crow comes for your scarecrows.',mult:1,share:[.55,.27,.18],hunger:1.3},
+ {name:'Storm',say:'Bigger, hungrier, more ravens. The Queen Crow comes for your robots.',mult:1.25,share:[.45,.3,.25],hunger:1.5},
+ {name:'Plague',say:'The whole sky, with the King and the Queen.',mult:1.5,share:[.35,.3,.35],hunger:1.85}];
 const R=Math.random;
 const esc=s=>String(s).replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
 const fmt=s=>{s=Math.max(0,Math.ceil(s));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
@@ -259,7 +263,7 @@ function flockSize(){return WAVE[Math.min(ROUNDS,game.round)-1]}
 function waveMix(){const n=flockSize(),s=lvl().share,raw=s.map(v=>v*n),k=raw.map(Math.floor);let left=n-k.reduce((a,b)=>a+b,0);
  raw.map((v,i)=>[v-k[i],i]).sort((a,b)=>b[0]-a[0]).forEach(([,i])=>{if(left>0&&s[i]>0){k[i]++;left--}});return{1:k[0],2:k[1],3:k[2]}}
 function fearAt(x,y,z){let sum=0,best=0,src=null,n=0;
- for(const s of scs){const D=SC[s.size],reach=D.r*(1-z*.5),dx=x-s.x,dy=y-s.y;if(dx>reach||dx<-reach||dy>reach||dy<-reach)continue;const d=Math.hypot(dx,dy);if(d>=reach)continue;
+ for(const s of scs){if(s.headless||s.cut)continue;const D=SC[s.size],reach=D.r*(1-z*.5),dx=x-s.x,dy=y-s.y;if(dx>reach||dx<-reach||dy>reach||dy<-reach)continue;const d=Math.hypot(dx,dy);if(d>=reach)continue;
   const f=D.fear*(1-d/reach)*.62;sum+=f;n++;if(f>best){best=f;src=s}}
  /* one ring alone is weak; rings that overlap protect far more */
  return{f:n>1?sum*(1+.7*(n-1)):sum,src}}
@@ -495,12 +499,65 @@ function updCrow(c,dt){
 
 function updSC(s,dt){if(s.size!=='R'){let best=null,bd=SC[s.size].r+1.2;for(const c of crows){if(c.gone||c.z>.85)continue;const d=Math.hypot(c.x-s.x,c.y-s.y);if(d<bd){bd=d;best=c}}
   const want=best?Math.atan2(best.y-s.y,best.x-s.x):(s.idle||(s.idle=R()*6.28))+Math.sin(sim.t*.4+s.id)*.9;s.look=(s.look??want)+angD(want,s.look??want)*Math.min(1,dt*(best?5:1.2));return}
- if(charting===s.id)return;const P=s.route,n=P.length;if(n<2){s.walk*=.9;return}
+ if(charting===s.id)return;if(s.held||s.cut){s.walk*=.9;return}const P=s.route,n=P.length;if(n<2){s.walk*=.9;return}
  const ox=s.x,oy=s.y,sp=.95;
  if(s.loop)s.u=(s.u+dt*sp)%n;else{s.u+=s.dir*dt*sp;if(s.u>=n-1){s.u=n-1;s.dir=-1}if(s.u<=0){s.u=0;s.dir=1}}
  const i=Math.min(Math.floor(s.u),n-1),f=s.u-i,a=P[i],b=P[(i+1)%n];
  s.x=a[1]+.5+(b[1]-a[1])*f;s.y=a[0]+.5+(b[0]-a[0])*f;
  const mx=s.x-ox,my=s.y-oy;if(Math.hypot(mx,my)>1e-4)s.hd+=angD(Math.atan2(my,mx),s.hd)*Math.min(1,dt*10);s.walk+=dt*7}
+
+/* ---------- the King Crow (round 3 on) lands on scarecrows and takes their heads off;
+   the Queen Crow (round 4 on) lands on robots and pulls out their wiring. Neither eats, neither is ever scared,
+   and they work their way round the farms in turn, each time picking the piece that guards the most crops. ---------- */
+let royals=[];
+const ROYAL={4:{from:3,work:2.6,delay:5,prey:s=>s.size!=='R'&&!s.headless},
+ 5:{from:4,work:3,delay:7,prey:s=>s.size==='R'&&!s.cut}};
+const royalKinds=(rd=game.round)=>[4,5].filter(k=>rd>=ROYAL[k].from);
+function mkRoyal(kind){const a=R()*6.28,d=W/2+M+7;
+ return{kind,royal:true,x:W/2+Math.cos(a)*d,y:W/2+Math.sin(a)*d,z:1,vx:0,vy:0,h:a+Math.PI,st:'wait',stT:0,phase:R()*6.28,flapAmt:1,tuck:0,bank:0,
+  seed:R()*10,size:CK[kind].scale,peck:0,look:0,tgt:null,farm:R()*4|0,ang:R()*6.28,gone:false,ex:0,ey:0}}
+function resetRoyalDamage(){for(const s of scs){s.headless=false;s.cut=false;s.held=false;s.head=null}}
+/* how many crops a piece is guarding right now */
+function guards(s){const D=SC[s.size],r0=Math.floor(s.y-D.r),c0=Math.floor(s.x-D.r);let v=0;
+ for(let r=r0;r<=r0+2*D.r+1;r++)for(let q=c0;q<=c0+2*D.r+1;q++){const cp=crops[r]?.[q];if(cp&&cp.hp>5&&Math.hypot(q+.5-s.x,r+.5-s.y)<D.r)v++}return v}
+function royalTarget(c){const P=ROYAL[c.kind].prey;
+ for(let i=0;i<4;i++){const f=(c.farm+i)%4;let best=null,bs=-1;
+  for(const s of scs){if(s.team!==f||!P(s))continue;const v=guards(s)+R()*.5;if(v>bs){bs=v;best=s}}
+  if(best){c.farm=(f+1)%4;return best}}
+ return null}
+function royalStrike(c,s){const t=s.team;
+ if(c.kind===4){s.headless=true;sim.heads[t]++;const a=R()*6.28;s.head={x:s.x,y:s.y,tx:s.x+Math.cos(a)*.62,ty:s.y+Math.sin(a)*.62,rot:0,spin:(R()<.5?-1:1)*(5+R()*4),t:0};
+  for(let i=0;i<16;i++)parts.push({x:s.x+(R()-.5)*.3,y:s.y+(R()-.5)*.3,z:.5,vx:(R()-.5)*2.4,vy:(R()-.5)*2.4,vz:1+R()*1.4,life:.9,col:i%3?'#dd7a27':'#e8c23a'})}
+ else{s.cut=true;sim.wires[t]++;
+  for(let i=0;i<20;i++)parts.push({x:s.x+(R()-.5)*.25,y:s.y+(R()-.5)*.25,z:.4,vx:(R()-.5)*3,vy:(R()-.5)*3,vz:1.2+R()*1.6,life:.7,col:i%2?'#ffe36a':'#8fe6f2'})}
+ rings.push({x:s.x,y:s.y,t:0});
+ /* the whole neighbourhood notices: crows nearby lose their fear of that spot */
+ for(const o of crows)if(!o.gone)o.mem=o.mem.filter(m=>Math.hypot(m.x-s.x,m.y-s.y)>SC[s.size].r)}
+function updRoyal(c,dt){c.stT+=dt;const K=ROYAL[c.kind];let tx=c.x,ty=c.y,tz=1,sp=3.6,flap=1;
+ if(sim.phase==='depart'&&c.st!=='depart'&&c.st!=='wait'){if(c.tgt)c.tgt.held=false;c.tgt=null;c.st='depart';c.stT=0;const a=R()*6.28;c.ex=W/2+Math.cos(a)*(W+6);c.ey=W/2+Math.sin(a)*(W+6)}
+ switch(c.st){
+ case'wait':if(sim.phase==='depart'){c.gone=true;return}
+  if((sim.phase==='scout'||sim.phase==='raid')&&sim.rt>K.delay){c.st='lift';c.stT=1}else return;break;
+ case'lift':tz=1;if(c.stT>.7){const s=royalTarget(c);if(s){c.tgt=s;c.st='fly';c.stT=0}else{c.st='circle';c.stT=0}}break;
+ case'circle':c.ang+=dt*.5;tx=sim.cx+Math.cos(c.ang)*6;ty=sim.cy+Math.sin(c.ang)*6;tz=1;
+  if(c.stT>2){c.stT=0;const s=royalTarget(c);if(s){c.tgt=s;c.st='fly'}}break;
+ case'fly':{const s=c.tgt;if(!s||!scs.includes(s)||!K.prey(s)){if(s)s.held=false;c.tgt=null;c.st='lift';c.stT=0;break}
+  tx=s.x;ty=s.y;const d=Math.hypot(tx-c.x,ty-c.y);tz=d<.25?.48:Math.min(1,.48+d*.25);sp=d<1.5?Math.max(1.4,d*2.4):4.8;if(d<1.3)s.held=true;flap=d<1.2?1:.6;
+  if(d<.05&&Math.abs(c.z-.48)<.06){c.st='work';c.stT=0;s.held=true}break}
+ case'work':{const s=c.tgt;if(!s||!scs.includes(s)){c.st='lift';c.stT=0;break}
+  c.x=s.x;c.y=s.y;c.vx=c.vy=0;c.z=.48;flap=0;
+  /* the King wrenches at the pumpkin, the Queen picks at the panel */
+  c.peck=Math.max(0,Math.sin(c.stT*(c.kind===4?9:16)));c.look=Math.sin(c.stT*3.1)*(c.kind===4?.9:.5);c.h+=Math.sin(c.stT*7)*dt*(c.kind===4?2.2:.8);
+  if(c.kind===5&&R()<dt*5)parts.push({x:s.x+(R()-.5)*.2,y:s.y+(R()-.5)*.2,z:.4,vx:(R()-.5)*1.5,vy:(R()-.5)*1.5,vz:1+R(),life:.4,col:'#ffe36a'});
+  if(c.stT>K.work){royalStrike(c,s);s.held=false;c.tgt=null;c.st='lift';c.stT=0;c.peck=0;c.look=0;c.vx=Math.cos(c.h)*1.5;c.vy=Math.sin(c.h)*1.5}
+  break}
+ case'depart':tx=c.ex;ty=c.ey;sp=4.6;tz=1;if(Math.hypot(c.ex-c.x,c.ey-c.y)<.6||c.x<-M-3||c.y<-M-3||c.x>W+M+3||c.y>W+M+3)c.gone=true;break}
+ if(c.st!=='work'){const dx=tx-c.x,dy=ty-c.y,d=Math.hypot(dx,dy)||1,v=Math.min(sp,d*3);
+  c.vx+=(dx/d*v-c.vx)*Math.min(1,dt*3.5);c.vy+=(dy/d*v-c.vy)*Math.min(1,dt*3.5);c.x+=c.vx*dt;c.y+=c.vy*dt;
+  const s2=Math.hypot(c.vx,c.vy);if(s2>.2){const oh=c.h;c.h+=angD(Math.atan2(c.vy,c.vx),c.h)*Math.min(1,dt*5);const w=angD(c.h,oh)/dt;c.bank+=(Math.max(-.6,Math.min(.6,w*.2))-c.bank)*Math.min(1,dt*4)}
+  c.z+=(tz-c.z)*Math.min(1,dt*3)}
+ c.flapAmt+=(flap-c.flapAmt)*Math.min(1,dt*5);c.phase+=dt*(c.st==='fly'&&c.z<.7?3.4:2)*6.283*.55}
+function updHeads(dt){for(const s of scs){const h=s.head;if(!h||h.t>=1)continue;h.t=Math.min(1,h.t+dt*1.8);const e=1-(1-h.t)*(1-h.t);h.x=s.x+(h.tx-s.x)*e;h.y=s.y+(h.ty-s.y)*e;h.rot+=h.spin*dt*(1-h.t)}}
 
 
 function step(dt){
@@ -516,11 +573,12 @@ function step(dt){
   for(let f=0;f<4;f++)if(!sim.spookF[f]&&sim.alarmF[f]>=sim.thr){sim.spookF[f]=1;
    for(const c of crows)if(!c.gone&&c.kind!==3&&(c.st==='ground'||c.st==='dive'||(c.st==='perch'&&c.sat))&&farmOf(c.r,c.c)===f){takeoff(c);c.ct=.4+R()}}
   if(sim.rt>RAID_LEN||!lf||crows.every(c=>c.st==='depart')){sim.phase='depart';for(const c of crows)if(!c.gone&&c.st!=='depart')depart(c,'time')}}
- else if(sim.phase==='depart'&&crows.every(c=>c.gone)){sim.phase='done';endRound()}
+ else if(sim.phase==='depart'&&crows.every(c=>c.gone)&&royals.every(g=>g.gone)){sim.phase='done';endRound()}
  for(const s of scs)updSC(s,dt);
  for(const h of hens)updHen(h,dt);
  for(const hk of hawks)updHawk(hk,dt);for(const b of blasts)b.t+=dt;blasts=blasts.filter(b=>b.t<1.2);
  for(const c of crows)if(!c.gone)updCrow(c,dt);
+ for(const g of royals)if(!g.gone)updRoyal(g,dt);royals=royals.filter(g=>!g.gone);updHeads(dt);
  crows=crows.filter(c=>!c.gone);
  for(const p of parts){p.x+=p.vx*dt;p.y+=p.vy*dt;p.vz-=4*dt;p.z=Math.max(0,p.z+p.vz*dt*.3);p.life-=dt}parts=parts.filter(p=>p.life>0);
  for(const g of rings)g.t+=dt;rings=rings.filter(g=>g.t<.8);
@@ -560,10 +618,10 @@ function pickScouts(){sim.scoutT=0;for(const c of crows.filter(c=>c.st==='circle
 
 function anyCrops(){return crops.some(row=>row.some(Boolean))}
 function startRaid(){if(raidOn())return;if(charting)endChart();
- claims={};sim.phase='arrive';sim.rt=0;sim.flees=0;sim.alarmF=[0,0,0,0];sim.spookF=[0,0,0,0];sim.quit=0;sim.full=0;sim.out={};sim.strikes=[0,0,0,0];scs.forEach(s=>s.scares=0);
+ claims={};sim.phase='arrive';sim.rt=0;sim.flees=0;sim.alarmF=[0,0,0,0];sim.spookF=[0,0,0,0];sim.quit=0;sim.full=0;sim.out={};sim.strikes=[0,0,0,0];sim.heads=[0,0,0,0];sim.wires=[0,0,0,0];scs.forEach(s=>s.scares=0);resetRoyalDamage();
  hawks=[];game.teams.forEach((T,t)=>{for(let i=0;i<T.hawks;i++)hawks.push(mkHawk(t,i,T.hawks))});blasts=[];
  const v=teamValue();sim.startTeam=v.t;sim.grown={};for(const row of crops)for(const cp of row)if(cp)sim.grown[cp.t]=1;
- sim.flock=flockSize();spawnRaid()}
+ sim.flock=flockSize();spawnRaid();royals=royalKinds().map(mkRoyal)}
 
 /* ---------- market: each crop's pot ($100 times the round) is split over every piece harvested across all four farms ---------- */
 function endRound(){const v=teamValue(),Q={},price={};
@@ -571,7 +629,7 @@ function endRound(){const v=teamValue(),Q={},price={};
  const rev=v.by.map(by=>Object.keys(CROPS).reduce((a,k)=>a+(by[k]||0)*price[k],0));
  const saved=v.t.map((n,t)=>sim.startTeam[t]?n/sim.startTeam[t]:0);
  game.teams.forEach((T,t)=>{T.last=rev[t];T.total+=rev[t]});
- game.rounds.push({round:game.round,pot:MARKET(),level:lvl().name,Q,price,rev,saved,by:v.by,strikes:sim.strikes.slice()});
+ game.rounds.push({round:game.round,pot:MARKET(),level:lvl().name,Q,price,rev,saved,by:v.by,strikes:sim.strikes.slice(),heads:(sim.heads||[0,0,0,0]).slice(),wires:(sim.wires||[0,0,0,0]).slice()});
  for(let i=0;i<5;i++)crows.push(mkCrow(W/2+(R()-.5)*14,-M-2-R()*3,'transit'));
  setMode('results')}
 function resultsCard(){const g=game.rounds[game.rounds.length-1],last=game.round>=ROUNDS;
@@ -581,9 +639,14 @@ function resultsCard(){const g=game.rounds[game.rounds.length-1],last=game.round
  const tm=game.teams.map((T,t)=>`<tr><td><span class="nm farm"><i style="background:${TEAMC[t]}"></i>${esc(T.name)}</span></td><td>${Math.round(g.saved[t]*100)}%</td><td class="${g.rev[t]===best&&best>0?'win':''}">${money(g.rev[t])}</td><td>${money(T.total)}</td></tr>`).join('');
  return`<div class="card"><div><h3>Round ${g.round} of ${ROUNDS}</h3><h2>${esc(g.level)}: the market</h2></div>
  <p>Each crop's market pays out ${money(g.pot)} this round, split over every piece harvested on all four farms. Fewer pieces means a higher price.</p>
+ ${royalLine(g)}
  <table><tr><th>Crop</th><th>Harvested</th><th>Price each</th></tr>${mk||'<tr><td colspan="3">Nothing was grown.</td></tr>'}</table>
  <table><tr><th>Team</th><th>Saved</th><th>This round</th><th>Total</th></tr>${tm}</table>
  <div class="acts"><button class="txt ok" data-act="${last?'final':'nextround'}">${last?'Final standings':'Next round'} <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"/></svg></button></div></div>`}
+function royalLine(g){const H=(g.heads||[]).reduce((a,b)=>a+b,0),Wr=(g.wires||[]).reduce((a,b)=>a+b,0),me=firstHuman(),bits=[];
+ if(H)bits.push(`the King Crow took ${H} scarecrow head${H>1?'s':''} (${g.heads[me]} of yours)`);
+ if(Wr)bits.push(`the Queen Crow cut the wiring on ${Wr} robot${Wr>1?'s':''} (${g.wires[me]} of yours)`);
+ return bits.length?`<p>This round ${bits.join(', and ')}. Everything is mended before the next round.</p>`:''}
 function finalCard(){const order=game.teams.map((T,t)=>t).sort((a,b)=>game.teams[b].total-game.teams[a].total);
  const head=game.rounds.map(g=>`<th>R${g.round}</th>`).join('');
  const rows=order.map((t,i)=>`<tr><td><span class="nm farm"><i style="background:${TEAMC[t]}"></i>${esc(game.teams[t].name)}</span></td>${game.rounds.map(g=>`<td>${money(g.rev[t])}</td>`).join('')}<td class="${i===0?'win':''}">${money(game.teams[t].total)}</td></tr>`).join('');
@@ -748,11 +811,15 @@ function drawSC(x,s){const D=SC[s.size],k=D.k;x.save();x.translate(s.x,s.y);
  x.fillStyle='#d9543b';rr(x,-.24*k,-.08*k,.48*k,.16*k,.05*k);x.fill();
  x.strokeStyle='#e8c23a';x.lineWidth=.024*k;for(const sg of[-1,1])for(let j=-1;j<=1;j++){x.beginPath();x.moveTo(sg*.4*k,j*.015*k);x.lineTo(sg*.5*k,j*.06*k);x.stroke()}
  x.restore();
-  /* a carved jack-o'-lantern head that turns to glare at the nearest bird */
+  /* a carved jack-o'-lantern head that turns to glare at the nearest bird, unless the King Crow has had it off */
+ if(s.headless){x.fillStyle='#c9a24a';x.strokeStyle='#e8c76a';x.lineWidth=.02*k;x.beginPath();x.arc(0,0,.09*k,0,7);x.fill();
+  for(let i=0;i<9;i++){const a=i/9*6.283;x.beginPath();x.moveTo(Math.cos(a)*.05*k,Math.sin(a)*.05*k);x.lineTo(Math.cos(a+.2)*.16*k,Math.sin(a+.2)*.16*k);x.stroke()}
+  x.fillStyle='#6b5a3a';x.beginPath();x.arc(0,0,.035*k,0,7);x.fill();x.restore();
+  if(s.head){x.save();x.translate(s.head.x,s.head.y);x.rotate(s.head.rot+2.4);drawPumpkin(x,.26*k,0,s.id,true);x.restore()}return}
  drawPumpkin(x,.26*k,s.look||0,s.id);
  x.restore()}
 function qpt(p0,p1,p2,t){const u=1-t;return[u*u*p0[0]+2*u*t*p1[0]+t*t*p2[0],u*u*p0[1]+2*u*t*p1[1]+t*t*p2[1]]}
-function drawPumpkin(x,rad,look,id){const fl=.78+.22*Math.sin(sim.t*11+id*3)*Math.sin(sim.t*7.3+id),lx=Math.cos(look),ly=Math.sin(look);
+function drawPumpkin(x,rad,look,id,dead){const fl=dead?0:.78+.22*Math.sin(sim.t*11+id*3)*Math.sin(sim.t*7.3+id),lx=Math.cos(look),ly=Math.sin(look);
  x.save();x.rotate(lx*.12);
  x.fillStyle='rgba(70,50,35,.2)';x.beginPath();x.ellipse(rad*.14,rad*.2,rad*1.08,rad*.86,0,0,7);x.fill();
  x.scale(rad,rad);
@@ -772,15 +839,18 @@ function drawPumpkin(x,rad,look,id){const fl=.78+.22*Math.sin(sim.t*11+id*3)*Mat
  x.fillStyle='#e48530';for(let i=1;i<8;i++){const t=i/8,[px,py]=qpt(A,T,B,t);x.fillRect(px-.045,py-.05,.09,.13)}
  for(let i=1;i<7;i++){const t=i/7,[px,py]=qpt(B,L,A,t);x.fillRect(px-.05,py-.1,.1,.14)}
  x.restore();x.restore()}
-function drawRobot(x,s){const w=Math.sin(s.walk),mov=s.route&&s.route.length>1;
+function drawRobot(x,s){const w=Math.sin(s.walk),mov=s.route&&s.route.length>1&&!s.cut&&!s.held;
  x.fillStyle='rgba(0,0,0,.08)';x.beginPath();x.ellipse(.06,.08,.3,.25,0,0,7);x.fill();
  x.rotate(s.hd);
  x.fillStyle='#3d4144';for(const sg of[-1,1]){const st=mov?w*sg*.12:0;rr(x,st-.08,sg*.11-.05,.17,.1,.03);x.fill()}
- for(const sg of[-1,1]){const sw=mov?-w*sg*.25:Math.sin(sim.t*3)*.3;x.save();x.translate(0,sg*.2);x.rotate(sg*.2+sw);
+ for(const sg of[-1,1]){const sw=s.cut?sg*.7:mov?-w*sg*.25:Math.sin(sim.t*3)*.3;x.save();x.translate(0,sg*.2);x.rotate(sg*.2+sw);
   x.fillStyle='#9aa2a2';x.fillRect(-.018,0,.036,sg*.2);x.fillStyle='#d9543b';x.beginPath();x.moveTo(0,sg*.2);x.lineTo(-.15-Math.sin(sim.t*9+sg)*.04,sg*.27);x.lineTo(0,sg*.32);x.fill();x.restore()}
  x.fillStyle='#ffffff';rr(x,-.15,-.21,.3,.42,.09);x.fill();x.strokeStyle='#c9d0cc';x.lineWidth=.015;x.stroke();
  x.fillStyle='#2f9fb0';rr(x,-.1,-.05,.06,.1,.02);x.fill();
  x.fillStyle='#2b2e30';x.beginPath();x.arc(.03,0,.12,0,7);x.fill();
+ if(s.cut){x.fillStyle='#55595b';x.beginPath();x.arc(.03,0,.026,0,7);x.fill();
+  x.lineWidth=.022;x.lineCap='round';[['#d9543b',.06,.26],['#e8c23a',-.02,.32],['#2f9fb0',-.09,.22]].forEach(([col,oy,len],i)=>{const wv=Math.sin(sim.t*2+i)*.03;x.strokeStyle=col;x.beginPath();x.moveTo(-.12,oy*.6);x.quadraticCurveTo(-.12-len*.5,oy+wv,-.12-len,oy*1.8-wv);x.stroke()});
+  if(Math.sin(sim.t*13+s.id*7)>.8){x.fillStyle='#ffe36a';x.beginPath();for(let i=0;i<8;i++){const a=i/8*6.283,r=i%2?.02:.06;x.lineTo(-.34+Math.cos(a)*r,.1+Math.sin(a)*r)}x.fill()}return}
  const eye=Math.sin(sim.t*2.2)*.5;x.fillStyle=`rgba(255,90,60,${.75+.25*Math.sin(sim.t*7)})`;x.beginPath();x.arc(.03+Math.cos(eye)*.075,Math.sin(eye)*.075,.026,0,7);x.fill()}
 function drawBadge(x,s){return;const D=SC[s.size],w=.5,hh=.18,bx=s.x-w/2,by=s.y+(s.size==='L'?.6:s.size==='R'?.36:.4);
  x.save();x.fillStyle='rgba(255,255,255,.94)';rr(x,bx,by,w,hh,.09);x.fill();x.strokeStyle='rgba(0,0,0,.08)';x.lineWidth=1/S;x.stroke();
@@ -792,7 +862,7 @@ function drawBadge(x,s){return;const D=SC[s.size],w=.5,hh=.18,bx=s.x-w/2,by=s.y+
 const WP=[[0,.075],[.35,.1],[.62,.09],[1,.025],[.85,0],[.97,-.03],[.83,-.045],[.92,-.08],[.79,-.085],[.85,-.115],[.72,-.11],[.76,-.14],[.55,-.135],[.3,-.12],[0,-.085]];
 function drawCrow(x,c,shadow){const K=CK[c.kind],s=c.size*CS*(1+c.z*.32);let px=c.x,py=c.y;if(shadow){px+=c.z*1.1;py+=c.z*.9}
  x.save();x.translate(px,py);x.rotate(c.h);x.scale(s,s);
- const folded=c.st==='ground'||(c.st==='perch'&&c.sat);
+ const folded=c.st==='ground'||c.st==='work'||(c.st==='perch'&&c.sat);
  const flap=.3+.7*Math.abs(Math.cos(c.phase)),glide=1-c.tuck*.45+.04*Math.sin(sim.t*3+c.seed);
  const span=folded?0:glide*(1-c.flapAmt)+flap*c.flapAmt,fwd=c.flapAmt*Math.sin(c.phase)*.03,tk=c.tuck;
  const sh=shadow?`rgba(70,50,35,${Math.max(.06,.16-c.z*.08)})`:null,body=sh||K.body,wingC=sh||K.wing,headC=sh||K.head;
@@ -811,11 +881,35 @@ function drawCrow(x,c,shadow){const K=CK[c.kind],s=c.size*CS*(1+c.z*.32);let px=
  const hx=.19+c.peck*.05,hy=c.look*.02;x.fillStyle=headC;x.beginPath();x.arc(hx,hy,.06,0,7);x.fill();
  if(K.ruff){x.beginPath();for(let i=-2;i<=2;i++){x.moveTo(hx-.03,hy+i*.018);x.lineTo(hx-.1,hy+i*.03);x.lineTo(hx-.04,hy+i*.018+.012)}x.fill()}
  x.save();x.translate(hx,hy);x.rotate(c.look*.5);x.fillStyle=sh||'#141417';x.beginPath();x.moveTo(.035,-K.bw);x.quadraticCurveTo(K.beak*.75,-K.bw*.6,K.beak,0);x.lineTo(.035,K.bw);x.closePath();x.fill();
- if(!shadow&&c.z<.6){x.fillStyle='rgba(200,205,220,.75)';x.beginPath();x.arc(.012,-.036,.008,0,7);x.arc(.012,.036,.008,0,7);x.fill()}x.restore();
+ if(!shadow&&c.z<.6&&!K.royal){x.fillStyle='rgba(200,205,220,.75)';x.beginPath();x.arc(.012,-.036,.008,0,7);x.arc(.012,.036,.008,0,7);x.fill()}x.restore();
+ if(K.royal&&!shadow)drawRegalia(x,K,hx,hy,c,folded);
  x.restore()}
+/* the King: red ermine mantle, gold-edged wings, gold crown with a ruby. The Queen: teal with a white lace collar, long tail streamers and a silver tiara */
+function drawRegalia(x,K,hx,hy,c,folded){const t=sim.t;
+ if(K.royal==='king'){
+  if(!folded){x.strokeStyle='rgba(232,186,72,.95)';x.lineWidth=.014;for(const sg of[-1,1]){const w=(1-c.tuck*.45)*(1-c.flapAmt)+(.3+.7*Math.abs(Math.cos(c.phase)))*c.flapAmt;x.beginPath();
+   WP.slice(3,12).forEach(([u,v],i)=>{const X=v,Y=sg*(.05+u*.36*w);i?x.lineTo(X,Y):x.moveTo(X,Y)});x.stroke()}}
+  x.fillStyle='#a8202b';x.beginPath();x.moveTo(.13,0);x.quadraticCurveTo(.1,-.1,-.02,-.085);x.quadraticCurveTo(-.17,-.06,-.2,0);x.quadraticCurveTo(-.17,.06,-.02,.085);x.quadraticCurveTo(.1,.1,.13,0);x.fill();
+  x.fillStyle='#f4efe4';x.beginPath();x.ellipse(.1,0,.03,.09,0,0,7);x.fill();
+  x.strokeStyle='#e9b93c';x.lineWidth=.012;x.stroke();x.fillStyle='#141018';for(const b of[-.05,0,.05]){x.beginPath();x.arc(.1,b,.008,0,7);x.fill()}
+  x.fillStyle='#141018';x.beginPath();x.arc(hx,hy,.06,0,7);x.fill();
+  const g=x.createRadialGradient(hx,hy,.01,hx,hy,.085);g.addColorStop(0,'#fff2b8');g.addColorStop(.55,'#e9b93c');g.addColorStop(1,'#a8741a');
+  x.fillStyle=g;x.beginPath();for(let i=0;i<10;i++){const a=i/10*6.283+t*.0,r=i%2?.042:.078;x.lineTo(hx+Math.cos(a)*r,hy+Math.sin(a)*r)}x.closePath();x.fill();
+  x.strokeStyle='rgba(120,80,14,.8)';x.lineWidth=.008;x.stroke();
+  x.fillStyle='#d3263a';x.beginPath();x.arc(hx,hy,.017,0,7);x.fill();x.fillStyle='rgba(255,255,255,.8)';x.beginPath();x.arc(hx-.006,hy-.006,.005,0,7);x.fill();
+  x.fillStyle='#e9b93c';for(let i=0;i<5;i++){const a=i/5*6.283;x.beginPath();x.arc(hx+Math.cos(a)*.078,hy+Math.sin(a)*.078,.009,0,7);x.fill()}}
+ else{
+  x.strokeStyle='#0f2a3a';x.lineWidth=.016;x.lineCap='round';for(const sg of[-1,1]){const wv=Math.sin(t*4+c.seed+sg)*.04;x.beginPath();x.moveTo(-.3,sg*.02);x.quadraticCurveTo(-.38,sg*.05+wv,-.47,sg*.035-wv);x.stroke();
+   x.fillStyle='#7fe0d6';x.beginPath();x.arc(-.47,sg*.035-wv,.016,0,7);x.fill()}
+  x.fillStyle='rgba(250,250,246,.96)';for(let i=0;i<9;i++){const a=Math.PI*.55+i/8*Math.PI*.9;x.beginPath();x.arc(hx-.015+Math.cos(a)*.075,hy+Math.sin(a)*.075,.02,0,7);x.fill()}
+  x.fillStyle='#1a4256';x.beginPath();x.arc(hx,hy,.058,0,7);x.fill();
+  x.strokeStyle='#e4eaf0';x.lineWidth=.016;x.beginPath();x.arc(hx-.005,hy,.05,Math.PI*.6,Math.PI*1.4);x.stroke();
+  x.fillStyle='#e4eaf0';for(let i=0;i<5;i++){const a=Math.PI*.6+i/4*Math.PI*.8;x.beginPath();x.moveTo(hx-.005+Math.cos(a-.12)*.05,hy+Math.sin(a-.12)*.05);x.lineTo(hx-.005+Math.cos(a)*(i===2?.09:.075),hy+Math.sin(a)*(i===2?.09:.075));x.lineTo(hx-.005+Math.cos(a+.12)*.05,hy+Math.sin(a+.12)*.05);x.fill()}
+  x.fillStyle='#ff5fa2';x.beginPath();x.arc(hx-.005+Math.cos(Math.PI)*.075,hy,.014,0,7);x.fill();
+  x.fillStyle='#7fe0d6';x.beginPath();x.arc(hx+.02,hy-.03,.009,0,7);x.arc(hx+.02,hy+.03,.009,0,7);x.fill()}}
 function drawCrowIcon(cv2,kind){const x=cv2.getContext('2d'),W=cv2.width,H=cv2.height;x.setTransform(1,0,0,1,0,0);x.clearRect(0,0,W,H);
  const sc=H*.95;x.setTransform(sc,0,0,sc,W/2,H*.52);
- drawCrow(x,{kind,x:0,y:.02,z:0,h:-Math.PI/2,st:'circle',phase:0,flapAmt:0,tuck:0,bank:0,seed:0,size:(.6+CK[kind].scale*.3)/CS,peck:0,look:0},false)}
+ drawCrow(x,{kind,x:0,y:.02,z:0,h:-Math.PI/2,st:'circle',phase:0,flapAmt:0,tuck:0,bank:0,seed:0,size:(.6+Math.min(1.7,CK[kind].scale)*.3)/CS,peck:0,look:0},false)}
 
 const HP=[[.3,0],[.17,.06],[.05,.4],[-.03,.38],[-.06,.09],[-.27,.08],[-.33,0],[-.27,-.08],[-.06,-.09],[-.03,-.38],[.05,-.4],[.17,-.06]];
 function drawHawk(x,h,shadow){const s=.95*(1+h.z*.3);let px=h.x,py=h.y;if(shadow){px+=h.z*1.1;py+=h.z*.9}
@@ -878,6 +972,11 @@ function draw(){const x=ctx;x.setTransform(1,0,0,1,0,0);x.clearRect(0,0,cv.width
  const live=crows.slice().sort((a,b)=>a.z-b.z);
  for(const c of live)drawCrow(x,c,true);
  for(const c of live)drawCrow(x,c,false);
+ /* royals fly above the flock, each with a glowing ring so you can pick them out */
+ for(const g of royals)if(g.st!=='wait')drawCrow(x,g,true);
+ for(const g of royals){if(g.st==='wait')continue;const p=.5+.5*Math.sin(sim.t*4+g.seed),r=g.size*CS*.34*(1+g.z*.32);
+  x.strokeStyle=g.kind===4?`rgba(240,190,70,${.45+.35*p})`:`rgba(110,230,220,${.45+.35*p})`;x.lineWidth=(2+p*1.5)/S;x.beginPath();x.arc(g.x,g.y,r,0,7);x.stroke();
+  drawCrow(x,g,false)}
  for(const g of rings){const a=1-g.t/.8;x.strokeStyle=`rgba(29,29,27,${a*.4})`;x.lineWidth=1.5/S;x.beginPath();x.arc(g.x,g.y,.2+g.t*1.6,0,7);x.stroke()}
  for(const h of hawks)drawHawk(x,h,true);
  for(const h of hawks)drawHawk(x,h,false);
@@ -930,8 +1029,8 @@ function setMode(m){game.mode=m;hover=null;
 function nextTeam(){if(charting)endChart();let t=game.team+1;while(t<4&&game.cpu[t])t++;if(t<4){game.team=t;setMode('setup')}else{planCPUs();setMode('ready')}}
 function firstHuman(){return Math.max(0,game.cpu.indexOf(false))}
 function releaseCrows(){if(!anyCrops()){const g=$('#go');if(g){g.classList.remove('nudge');void g.offsetWidth;g.classList.add('nudge')}return}game.cd=0;game.lastN=0;setMode('countdown')}
-function replantAll(){for(const row of crops)for(const cp of row)if(cp){cp.hp=100;cp.b=-1}regroupHens();cropAll=true;hawks=[]}
-function startGame(){for(let t=0;t<4;t++)clearFarm(t);game.round=1;game.team=firstHuman();game.rounds=[];game.teams.forEach(T=>{T.total=0;T.last=0;T.hawks=0});sim.phase='idle';sim.startTeam=null;hawks=[];setMode('setup')}
+function replantAll(){resetRoyalDamage();royals=[];for(const row of crops)for(const cp of row)if(cp){cp.hp=100;cp.b=-1}regroupHens();cropAll=true;hawks=[]}
+function startGame(){for(let t=0;t<4;t++)clearFarm(t);game.round=1;game.team=firstHuman();game.rounds=[];game.teams.forEach(T=>{T.total=0;T.last=0;T.hawks=0});sim.phase='idle';sim.startTeam=null;hawks=[];royals=[];setMode('setup')}
 function act(a,el){
  switch(a){
  case'start':startGame();break;
@@ -983,7 +1082,8 @@ function railHTML(){const m=game.mode,L=lvl(),T=game.teams[game.team];let h='';
  if(m==='raid'){const n=SPEEDS.indexOf(sim.speed)+1;h+=`<section><div class="group"><button data-act="speed" title="Speed"><svg viewBox="0 0 24 24" fill="currentColor">${[0,1,2].map(i=>`<path d="M${4+i*6} 7l6 5-6 5z" opacity="${i<n?1:.18}"/>`).join('')}</svg><span class="cap">Speed ${sim.speed}×</span></button></div></section>`}
  if(m!=='lobby'){const live=m==='raid'||m==='countdown';
   h+=`<div class="sep"></div><section><div class="head">${live?'Harvest left':'Money so far'}</div><div class="stand" id="stand">${standHTML()}</div></section>`}
- h+=`<div class="sep"></div><section><div class="head">${m==='lobby'?'Crows':m==='raid'||m==='results'?'This wave':'Next wave'}</div><div class="key">${(()=>{const mix=waveMix();return[1,2,3].map(k=>`<div${m!=='lobby'&&!mix[k]?' class="none"':''}><canvas data-kind="${k}" width="168" height="120"></canvas><div><b>${CK[k].name}</b>${m!=='lobby'?`<span class="ct">${mix[k]?mix[k]:'none'}</span>`:''}</div></div>`).join('')})()}</div></section>`;
+ h+=`<div class="sep"></div><section><div class="head">${m==='lobby'?'Crows':m==='raid'||m==='results'?'This wave':'Next wave'}</div><div class="key">${(()=>{const mix=waveMix();return[1,2,3].map(k=>`<div${m!=='lobby'&&!mix[k]?' class="none"':''}><canvas data-kind="${k}" width="168" height="120"></canvas><div><b>${CK[k].name}</b>${m!=='lobby'?`<span class="ct">${mix[k]?mix[k]:'none'}</span>`:''}</div></div>`).join('')+[4,5].map(k=>{const on=game.round>=ROYAL[k].from;
+  return`<div class="royal${m!=='lobby'&&!on?' none':''}"><canvas data-kind="${k}" width="168" height="120"></canvas><div><b>${CK[k].name}</b>${m!=='lobby'&&on?'<span class="ct">1</span>':`<span class="ct when">From round ${ROYAL[k].from}</span>`}</div></div>`}).join('')})()}</div></section>`;
  return h}
 function standHTML(){const live=game.mode==='raid'&&sim.startTeam;let v=null;if(live)v=teamValue();
  return game.teams.map((T,t)=>{if(live){const p=sim.startTeam[t]?v.t[t]/sim.startTeam[t]:0;return`<div><i style="background:${TEAMC[t]}"></i><span class="farm">${esc(T.name)}</span><b>${Math.round(p*100)}%</b><div class="tr"><u style="width:${p*100}%;background:${TEAMC[t]}"></u></div></div>`}
@@ -993,7 +1093,7 @@ function updLive(){const m=game.mode,p=$('#pill');
  const ck=$('#clock');if(ck&&game.setupSecs){ck.textContent=fmt(game.left);ck.classList.toggle('low',game.left<=10)}
  if(m==='raid'){const s=$('#stand');if(s)s.innerHTML=standHTML()}
  if(m==='setup'){p.hidden=false;p.innerHTML=`<div class="pr"><i style="background:${TEAMC[game.team]}"></i><span class="farm">${esc(game.teams[game.team].name)}</span>${game.setupSecs?`<b class="${game.left<=10?'low':''}">${game.paused?'Paused':fmt(game.left)}</b>`:''}</div>`}
- else if(m==='raid'){p.hidden=false;p.innerHTML=`<div class="pr"><span>Round ${game.round} · ${esc(lvl().name)}</span></div><div class="bar"><u style="width:${Math.min(100,sim.rt/RAID_LEN*100)}%"></u></div>`}
+ else if(m==='raid'){p.hidden=false;p.innerHTML=`<div class="pr"><span>Round ${game.round} · ${esc(lvl().name)}${royalKinds().map(k=>' · '+CK[k].name).join('')}</span></div><div class="bar"><u style="width:${Math.min(100,sim.rt/RAID_LEN*100)}%"></u></div>`}
  else if(m==='ready'){p.hidden=false;p.innerHTML=`<div class="pr"><span>Round ${game.round} · ${esc(lvl().name)} is coming</span></div>`}
  else p.hidden=true}
 

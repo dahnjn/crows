@@ -12,11 +12,12 @@ function step(dt){
   for(let f=0;f<4;f++)if(!sim.spookF[f]&&sim.alarmF[f]>=sim.thr){sim.spookF[f]=1;
    for(const c of crows)if(!c.gone&&c.kind!==3&&(c.st==='ground'||c.st==='dive'||(c.st==='perch'&&c.sat))&&farmOf(c.r,c.c)===f){takeoff(c);c.ct=.4+R()}}
   if(sim.rt>RAID_LEN||!lf||crows.every(c=>c.st==='depart')){sim.phase='depart';for(const c of crows)if(!c.gone&&c.st!=='depart')depart(c,'time')}}
- else if(sim.phase==='depart'&&crows.every(c=>c.gone)){sim.phase='done';endRound()}
+ else if(sim.phase==='depart'&&crows.every(c=>c.gone)&&royals.every(g=>g.gone)){sim.phase='done';endRound()}
  for(const s of scs)updSC(s,dt);
  for(const h of hens)updHen(h,dt);
  for(const hk of hawks)updHawk(hk,dt);for(const b of blasts)b.t+=dt;blasts=blasts.filter(b=>b.t<1.2);
  for(const c of crows)if(!c.gone)updCrow(c,dt);
+ for(const g of royals)if(!g.gone)updRoyal(g,dt);royals=royals.filter(g=>!g.gone);updHeads(dt);
  crows=crows.filter(c=>!c.gone);
  for(const p of parts){p.x+=p.vx*dt;p.y+=p.vy*dt;p.vz-=4*dt;p.z=Math.max(0,p.z+p.vz*dt*.3);p.life-=dt}parts=parts.filter(p=>p.life>0);
  for(const g of rings)g.t+=dt;rings=rings.filter(g=>g.t<.8);
@@ -56,10 +57,10 @@ function pickScouts(){sim.scoutT=0;for(const c of crows.filter(c=>c.st==='circle
 
 function anyCrops(){return crops.some(row=>row.some(Boolean))}
 function startRaid(){if(raidOn())return;if(charting)endChart();
- claims={};sim.phase='arrive';sim.rt=0;sim.flees=0;sim.alarmF=[0,0,0,0];sim.spookF=[0,0,0,0];sim.quit=0;sim.full=0;sim.out={};sim.strikes=[0,0,0,0];scs.forEach(s=>s.scares=0);
+ claims={};sim.phase='arrive';sim.rt=0;sim.flees=0;sim.alarmF=[0,0,0,0];sim.spookF=[0,0,0,0];sim.quit=0;sim.full=0;sim.out={};sim.strikes=[0,0,0,0];sim.heads=[0,0,0,0];sim.wires=[0,0,0,0];scs.forEach(s=>s.scares=0);resetRoyalDamage();
  hawks=[];game.teams.forEach((T,t)=>{for(let i=0;i<T.hawks;i++)hawks.push(mkHawk(t,i,T.hawks))});blasts=[];
  const v=teamValue();sim.startTeam=v.t;sim.grown={};for(const row of crops)for(const cp of row)if(cp)sim.grown[cp.t]=1;
- sim.flock=flockSize();spawnRaid()}
+ sim.flock=flockSize();spawnRaid();royals=royalKinds().map(mkRoyal)}
 
 /* ---------- market: each crop's pot ($100 times the round) is split over every piece harvested across all four farms ---------- */
 function endRound(){const v=teamValue(),Q={},price={};
@@ -67,7 +68,7 @@ function endRound(){const v=teamValue(),Q={},price={};
  const rev=v.by.map(by=>Object.keys(CROPS).reduce((a,k)=>a+(by[k]||0)*price[k],0));
  const saved=v.t.map((n,t)=>sim.startTeam[t]?n/sim.startTeam[t]:0);
  game.teams.forEach((T,t)=>{T.last=rev[t];T.total+=rev[t]});
- game.rounds.push({round:game.round,pot:MARKET(),level:lvl().name,Q,price,rev,saved,by:v.by,strikes:sim.strikes.slice()});
+ game.rounds.push({round:game.round,pot:MARKET(),level:lvl().name,Q,price,rev,saved,by:v.by,strikes:sim.strikes.slice(),heads:(sim.heads||[0,0,0,0]).slice(),wires:(sim.wires||[0,0,0,0]).slice()});
  for(let i=0;i<5;i++)crows.push(mkCrow(W/2+(R()-.5)*14,-M-2-R()*3,'transit'));
  setMode('results')}
 function resultsCard(){const g=game.rounds[game.rounds.length-1],last=game.round>=ROUNDS;
@@ -77,9 +78,14 @@ function resultsCard(){const g=game.rounds[game.rounds.length-1],last=game.round
  const tm=game.teams.map((T,t)=>`<tr><td><span class="nm farm"><i style="background:${TEAMC[t]}"></i>${esc(T.name)}</span></td><td>${Math.round(g.saved[t]*100)}%</td><td class="${g.rev[t]===best&&best>0?'win':''}">${money(g.rev[t])}</td><td>${money(T.total)}</td></tr>`).join('');
  return`<div class="card"><div><h3>Round ${g.round} of ${ROUNDS}</h3><h2>${esc(g.level)}: the market</h2></div>
  <p>Each crop's market pays out ${money(g.pot)} this round, split over every piece harvested on all four farms. Fewer pieces means a higher price.</p>
+ ${royalLine(g)}
  <table><tr><th>Crop</th><th>Harvested</th><th>Price each</th></tr>${mk||'<tr><td colspan="3">Nothing was grown.</td></tr>'}</table>
  <table><tr><th>Team</th><th>Saved</th><th>This round</th><th>Total</th></tr>${tm}</table>
  <div class="acts"><button class="txt ok" data-act="${last?'final':'nextround'}">${last?'Final standings':'Next round'} <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"/></svg></button></div></div>`}
+function royalLine(g){const H=(g.heads||[]).reduce((a,b)=>a+b,0),Wr=(g.wires||[]).reduce((a,b)=>a+b,0),me=firstHuman(),bits=[];
+ if(H)bits.push(`the King Crow took ${H} scarecrow head${H>1?'s':''} (${g.heads[me]} of yours)`);
+ if(Wr)bits.push(`the Queen Crow cut the wiring on ${Wr} robot${Wr>1?'s':''} (${g.wires[me]} of yours)`);
+ return bits.length?`<p>This round ${bits.join(', and ')}. Everything is mended before the next round.</p>`:''}
 function finalCard(){const order=game.teams.map((T,t)=>t).sort((a,b)=>game.teams[b].total-game.teams[a].total);
  const head=game.rounds.map(g=>`<th>R${g.round}</th>`).join('');
  const rows=order.map((t,i)=>`<tr><td><span class="nm farm"><i style="background:${TEAMC[t]}"></i>${esc(game.teams[t].name)}</span></td>${game.rounds.map(g=>`<td>${money(g.rev[t])}</td>`).join('')}<td class="${i===0?'win':''}">${money(game.teams[t].total)}</td></tr>`).join('');

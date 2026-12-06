@@ -22,6 +22,9 @@ Once the repo is on GitHub Pages, anyone with the link can run their own game.
    - **No favourites:** birds have no food preference. They go for the weakest, least protected tiles first, and eggs get eaten fastest.
    - **Smart birds:** birds weigh each tile's defences, warn each other when one is scared, and grow bolder as a raid drags on.
    - **Ravens:** never scared off and eat the most, but they hunt for weak spots and slow right down inside heavy, overlapping defences.
+   - **King Crow:** joins from round 3. Lands on scarecrows one farm at a time, picking the one guarding the most crops, and takes its head off. A headless scarecrow scares nothing for the rest of the raid.
+   - **Queen Crow:** joins from round 4. Lands on robots and pulls out their wiring, which stops them for the rest of the raid. In round 5 both come.
+   - **Repairs:** heads and wiring are mended before the next round.
 4. **Market:**
    - **Pot:** each crop has a pot of $100 × the round number, so $100 in round 1 up to $500 in round 5.
    - **Price:** the pot is divided by every piece of that crop harvested across all four farms, so crops your rivals didn't grow much of pay more.
@@ -58,6 +61,7 @@ python3 src/build.py
 | `main1b.js` | Planting, chickens, scarecrow placement, sample plans |
 | `cpu.js` | The three computer farms and how each one plans |
 | `crowlogic.js` | How crows choose, fly, eat and get scared |
+| `royals.js` | The King Crow and Queen Crow |
 | `main2.js` | Raid flow, robot hawks, market scoring |
 | `paint.js` | Watercolor terrain and the painted sky |
 | `drawlib.js` | Crops, pumpkin scarecrows, chickens, crows, hawks, icons |

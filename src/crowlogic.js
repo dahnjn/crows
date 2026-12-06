@@ -105,7 +105,7 @@ function updCrow(c,dt){
 
 function updSC(s,dt){if(s.size!=='R'){let best=null,bd=SC[s.size].r+1.2;for(const c of crows){if(c.gone||c.z>.85)continue;const d=Math.hypot(c.x-s.x,c.y-s.y);if(d<bd){bd=d;best=c}}
   const want=best?Math.atan2(best.y-s.y,best.x-s.x):(s.idle||(s.idle=R()*6.28))+Math.sin(sim.t*.4+s.id)*.9;s.look=(s.look??want)+angD(want,s.look??want)*Math.min(1,dt*(best?5:1.2));return}
- if(charting===s.id)return;const P=s.route,n=P.length;if(n<2){s.walk*=.9;return}
+ if(charting===s.id)return;if(s.held||s.cut){s.walk*=.9;return}const P=s.route,n=P.length;if(n<2){s.walk*=.9;return}
  const ox=s.x,oy=s.y,sp=.95;
  if(s.loop)s.u=(s.u+dt*sp)%n;else{s.u+=s.dir*dt*sp;if(s.u>=n-1){s.u=n-1;s.dir=-1}if(s.u<=0){s.u=0;s.dir=1}}
  const i=Math.min(Math.floor(s.u),n-1),f=s.u-i,a=P[i],b=P[(i+1)%n];

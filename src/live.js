@@ -97,7 +97,7 @@ const LIVE=(()=>{
    cr:crows.map(c=>[id(c),c.kind,q(c.x),q(c.y),q(c.z),q(c.h),c.st,q(c.flapAmt),q(c.bank),q(c.tuck),q(c.peck),q(c.look),q(c.size),q(c.seed),c.sat?1:0]),
    ry:royals.map(c=>[id(c),c.kind,q(c.x),q(c.y),q(c.z),q(c.h),c.st,q(c.flapAmt),q(c.bank),q(c.tuck),q(c.peck),q(c.look),q(c.size),q(c.seed),0]),
    hk:hawks.map(h=>[h.team,q(h.x),q(h.y),q(h.z),q(h.h),h.tgt?1:0]),
-   sc:order().map(s=>[q(s.x),q(s.y),q(s.hd),q(s.walk),(s.headless?1:0)|(s.cut?2:0)|(s.held?4:0),s.head?[q(s.head.x),q(s.head.y),q(s.head.rot)]:0]),
+   sc:order().map(s=>[q(s.x),q(s.y),q(s.hd),q(s.walk),(s.headless?1:0)|(s.cut?2:0)|(s.held?4:0),s.head?[q(s.head.x),q(s.head.y),q(s.head.rot)]:0,s.look==null?null:q(s.look)]),
    bl:blasts.map(b=>[b.r,b.c,q(b.t)]),rg:rings.map(g=>[q(g.x),q(g.y),q(g.t)])}}
  const snapHp=()=>{lastHp={};for(let r=0;r<W;r++)for(let c=0;c<W;c++){const cp=crops[r][c];if(cp)lastHp[r*W+c]=Math.round(cp.hp*1000)}};
 
@@ -130,7 +130,7 @@ const LIVE=(()=>{
   crows=sync(crows,F.cr,false);royals=sync(royals,F.ry,true);
   hawks=F.hk.map((a,i)=>{const o=hawks[i]&&hawks[i].remote?hawks[i]:{remote:1,x:qv(a[1]),y:qv(a[2]),z:qv(a[3]),h:qv(a[4]),phase:R()*6.28};
    Object.assign(o,{team:a[0],tx:qv(a[1]),ty:qv(a[2]),tz:qv(a[3]),th:qv(a[4]),tgt:a[5]?1:null,home:qv(a[1])});return o});
-  const os=order();F.sc.forEach((a,i)=>{const s=os[i];if(!s)return;s.tx=qv(a[0]);s.ty=qv(a[1]);s.hd=qv(a[2]);s.walk=qv(a[3]);s.headless=!!(a[4]&1);s.cut=!!(a[4]&2);s.held=!!(a[4]&4);
+  const os=order();F.sc.forEach((a,i)=>{const s=os[i];if(!s)return;s.tx=qv(a[0]);s.ty=qv(a[1]);s.hd=qv(a[2]);s.walk=qv(a[3]);s.headless=!!(a[4]&1);s.cut=!!(a[4]&2);s.held=!!(a[4]&4);s.tlook=a[6]==null?null:qv(a[6]);
    if(a[5]){if(!s.head)s.head={x:s.x,y:s.y,rot:0,t:1};s.head.x=qv(a[5][0]);s.head.y=qv(a[5][1]);s.head.rot=qv(a[5][2])}else s.head=null});
   for(let k=0;k<F.hp.length;k+=2){const i=F.hp[k],cp=crops[i/W|0][i%W];if(cp)cp.hp=F.hp[k+1]}
   for(const b of F.bl){if(!blasts.some(x=>x.r===b[0]&&x.c===b[1]&&x.t<.3)&&qv(b[2])<.2)for(let i=0;i<14;i++)parts.push({x:b[1]+.5+(R()-.5)*.6,y:b[0]+.5+(R()-.5)*.6,z:.1,vx:(R()-.5)*2.6,vy:(R()-.5)*2.6,vz:1+R()*1.5,life:.9,col:'#c9a04a'})}
@@ -140,7 +140,7 @@ const LIVE=(()=>{
   for(const c of crows){ease(c);c.phase+=dt*(4+5*(c.flapAmt||0))}
   for(const c of royals){ease(c);c.phase+=dt*(4+4*(c.flapAmt||0))}
   for(const h of hawks){ease(h);h.phase+=dt*(h.tgt&&h.z<.6?2:7)}
-  for(const s of scs)if(s.tx!=null){s.x+=(s.tx-s.x)*k;s.y+=(s.ty-s.y)*k}
+  for(const s of scs){if(s.tx!=null){s.x+=(s.tx-s.x)*k;s.y+=(s.ty-s.y)*k}if(s.tlook!=null)s.look=s.look==null?s.tlook:s.look+angD(s.tlook,s.look)*k}
   for(const h of hens)updHen(h,dt);
   if(flash){flash.t+=dt;if(flash.t>.6)flash=null}
   for(const b of blasts)b.t+=dt;blasts=blasts.filter(b=>b.t<1.2);for(const g of rings)g.t+=dt;rings=rings.filter(g=>g.t<.8);

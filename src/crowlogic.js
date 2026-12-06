@@ -103,8 +103,13 @@ function updCrow(c,dt){
  c.flapAmt+=((hz>0?1:0)-c.flapAmt)*Math.min(1,dt*7);if(hz>0)c.phase+=dt*hz*6.283*(c.kind===3?.7:c.kind===1?1.25:1);
  c.tuck+=(tuck-c.tuck)*Math.min(1,dt*4)}
 
-function updSC(s,dt){if(s.size!=='R'){let best=null,bd=SC[s.size].r+1.2;for(const c of crows){if(c.gone||c.z>.85)continue;const d=Math.hypot(c.x-s.x,c.y-s.y);if(d<bd){bd=d;best=c}}
-  const want=best?Math.atan2(best.y-s.y,best.x-s.x):(s.idle||(s.idle=R()*6.28))+Math.sin(sim.t*.4+s.id)*.9;s.look=(s.look??want)+angD(want,s.look??want)*Math.min(1,dt*(best?5:1.2));return}
+/* the pumpkin head swivels to the nearest crow that has landed on a crop, else the nearest low bird, else it scans slowly.
+   It turns at a set speed, so a bird behind it is safe until the head comes round. */
+function updSC(s,dt){if(s.size!=='R'){if(s.headless)return;const reach=SC[s.size].r+.6;let best=null,bs=1e9;
+  for(const c of crows){if(c.gone||c.z>.85)continue;const d=Math.hypot(c.x-s.x,c.y-s.y);if(d>reach)continue;
+   const cp=crops[Math.floor(c.y)]?.[Math.floor(c.x)],sc=d-(c.z<.3&&cp&&cp.hp>0?50:0);if(sc<bs){bs=sc;best=c}}
+  const want=best?Math.atan2(best.y-s.y,best.x-s.x):(s.idle??(s.idle=R()*6.28))+Math.sin(sim.t*.5+s.id)*1.7,cur=s.look??want,mx=(best?VIEW.turn[s.size]:VIEW.idle)*dt;
+  s.look=cur+Math.max(-mx,Math.min(mx,angD(want,cur)));return}
  if(charting===s.id)return;if(s.held||s.cut){s.walk*=.9;return}const P=s.route,n=P.length;if(n<2){s.walk*=.9;return}
  const ox=s.x,oy=s.y,sp=.95;
  if(s.loop)s.u=(s.u+dt*sp)%n;else{s.u+=s.dir*dt*sp;if(s.u>=n-1){s.u=n-1;s.dir=-1}if(s.u<=0){s.u=0;s.dir=1}}

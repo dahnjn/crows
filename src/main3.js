@@ -18,7 +18,7 @@ function draw(){const x=ctx;x.setTransform(1,0,0,1,0,0);x.clearRect(0,0,cv.width
  const ed=canEdit(),T=game.team;
  if(showFear&&ed){const[r0,c0]=FO[T];
   /* clear scare zones: unguarded tiles go grey, guarded ones glow from gold (light) through orange to deep red (overlapping) */
-  for(let r=r0;r<r0+N;r++)for(let c=c0;c<c0+N;c++){if(!usable(r,c))continue;const f=fearAt(c+.5,r+.5,0).f;
+  for(let r=r0;r<r0+N;r++)for(let c=c0;c<c0+N;c++){if(!usable(r,c))continue;const f=fearAt(c+.5,r+.5,0,true).f;
    const col=f<.05?'rgba(40,34,28,.38)':f<.45?'rgba(240,190,60,.55)':f<1?'rgba(232,120,40,.62)':'rgba(196,48,40,.68)';
    x.fillStyle=col;rr(x,c+.04,r+.04,.92,.92,.14);x.fill()}
   x.save();x.lineWidth=2.4/S;x.setLineDash([.16,.1]);
@@ -27,6 +27,7 @@ function draw(){const x=ctx;x.setTransform(1,0,0,1,0,0);x.clearRect(0,0,cv.width
  if(hover&&ed&&farmOf(hover.r,hover.c)===T&&!flash){x.lineWidth=2/S;x.strokeStyle='rgba(59,50,41,.55)';rr(x,hover.c+.06,hover.r+.06,.88,.88,.12);x.stroke();
   if(usable(hover.r,hover.c)&&tool.kind==='sc'&&!charting){x.setLineDash([.1,.1]);x.strokeStyle='rgba(29,29,27,.35)';x.beginPath();x.arc(hover.c+.5,hover.r+.5,SC[tool.v].r,0,7);x.stroke();x.setLineDash([])}}
  if(flash){const a=1-flash.t/.6;x.fillStyle=`rgba(217,84,59,${.35*a})`;rr(x,flash.c+.035+Math.sin(flash.t*40)*.03*a,flash.r+.035,.93,.93,.14);x.fill()}
+ if(raidOn())for(const s of scs)drawView(x,s);
  for(const s of scs)drawSC(x,s);
  for(const s of scs)drawBadge(x,s);
  for(const b of blasts){const a=1-b.t/1.2;for(let i=-1;i<=1;i++)for(let j=-1;j<=1;j++){if(!usable(b.r+i,b.c+j))continue;x.fillStyle=`rgba(217,84,59,${(i||j?.22:.45)*a})`;rr(x,b.c+j+.035,b.r+i+.035,.93,.93,.14);x.fill()}

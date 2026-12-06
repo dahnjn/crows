@@ -29,7 +29,7 @@ function cpuPlan(t){const P=CPU[t];if(!P)return samplePlan(t);clearFarm(t);const
  else ks.forEach(k=>{const v=last&&last.Q[k]?last.price[k]*CROPS[k].count:last?last.pot*1.5:1;w[k]=last?Math.pow(v,1.5):.4+rnd()});
  ks.forEach(k=>w[k]*=.75+rnd()*.5);
  const open=()=>tiles.filter(([r,c])=>freeT(r,c));
- const fearOf=([r,c])=>fearAt(c+.5,r+.5,0).f;
+ const fearOf=([r,c])=>fearAt(c+.5,r+.5,0,true).f;
  /* chickens go where the scarecrows guard best */
  const sw=ks.reduce((a,k)=>a+w[k],0),nh=Math.max(0,Math.round(w.eggs/sw*open().length/3));
  for(let h=0;h<Math.min(nh,P.hens+1);h++){let best=null,bs=-1;

@@ -28,9 +28,13 @@ function flockSize(){return WAVE[Math.min(ROUNDS,game.round)-1]}
 function waveMix(){const n=flockSize(),s=lvl().share,raw=s.map(v=>v*n),k=raw.map(Math.floor);let left=n-k.reduce((a,b)=>a+b,0);
  raw.map((v,i)=>[v-k[i],i]).sort((a,b)=>b[0]-a[0]).forEach(([,i])=>{if(left>0&&s[i]>0){k[i]++;left--}});return{1:k[0],2:k[1],3:k[2]}}
 const SOLO=[1,.82,.66,.52,.42],OVER=[.7,.78,.9,1,1.1];
-function fearAt(x,y,z){let sum=0,best=0,src=null,n=0;
+/* a scarecrow only scares what it is looking at: a cone of vision (half-angle VIEW.half, soft edge VIEW.fade) around its head's facing.
+   Birds behind it are safe. Robots still sense all round. full=true ignores facing (setup view, computer planning). */
+const VIEW={half:.9,fade:.35,turn:{S:3.2,M:2.6,L:2.1},idle:1.3};
+function fearAt(x,y,z,full){let sum=0,best=0,src=null,n=0;
  for(const s of scs){if(s.headless||s.cut)continue;const D=SC[s.size],reach=D.r*(1-z*.5),dx=x-s.x,dy=y-s.y;if(dx>reach||dx<-reach||dy>reach||dy<-reach)continue;const d=Math.hypot(dx,dy);if(d>=reach)continue;
-  const f=D.fear*(1-d/reach)*.62;sum+=f;n++;if(f>best){best=f;src=s}}
+  let v=1;if(!full&&s.size!=='R'&&s.look!=null&&d>.3){const off=Math.abs(angD(Math.atan2(dy,dx),s.look));v=off<VIEW.half?1:off<VIEW.half+VIEW.fade?1-(off-VIEW.half)/VIEW.fade:0;if(!v)continue}
+  const f=D.fear*(1-d/reach)*.62*v;sum+=f;n++;if(f>best){best=f;src=s}}
  /* one ring alone is weak, and gets weaker every round as the birds grow bolder; rings that overlap protect far more, and that matters more every round */
  const i=Math.min(ROUNDS,game.round)-1;return{f:n>1?sum*(1+OVER[i]*(n-1)):sum*SOLO[i],src}}
 

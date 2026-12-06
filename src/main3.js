@@ -91,7 +91,7 @@ function setMode(m){game.mode=m;hover=null;
  if(m==='results')$('#report').innerHTML=resultsCard();
  if(m==='final')$('#report').innerHTML=finalCard();
  $('#report').querySelectorAll('svg').forEach(s=>s.setAttribute('aria-hidden','true'));
- $('#fx').hidden=m!=='countdown';{const b=$('#cdbg');if(m==='countdown'&&CDCLIP){const late=game.round>=4;b.src=late?CDCLIP.late:CDCLIP.early;b.classList.toggle('late',late);b.hidden=false}else b.hidden=true}renderRail()}
+ $('#fx').hidden=m!=='countdown';{const b=$('#cdbg');if(m==='countdown'&&CDCLIP){const i=Math.min(ROUNDS,game.round)-1;b.src=CDCLIP[i];b.classList.toggle('late',i===4);b.hidden=false}else b.hidden=true}renderRail()}
 function nextTeam(){if(charting)endChart();let t=game.team+1;while(t<4&&game.cpu[t])t++;if(t<4){game.team=t;setMode('setup')}else{planCPUs();setMode('ready')}}
 function firstHuman(){return Math.max(0,game.cpu.indexOf(false))}
 function releaseCrows(){if(!anyCrops()){const g=$('#go');if(g){g.classList.remove('nudge');void g.offsetWidth;g.classList.add('nudge')}return}game.cd=0;game.lastN=0;setMode('countdown')}

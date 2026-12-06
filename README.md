@@ -47,6 +47,7 @@ Good to know:
    - **Pot:** each crop has a pot of $100 × the round number, so $100 in round 1 up to $500 in round 5.
    - **Price:** the pot is divided by every piece of that crop harvested across all four farms, so crops your rivals didn't grow much of pay more.
    - **Revenue:** a farm earns its harvested pieces × the price of each crop.
+   - **Leaderboard:** the side panel ranks farms by total money. After round 5, the final standings also show the most valuable crop in each round (the highest price per piece) and over the whole game (everything paid for a crop divided by every piece of it sold).
 
 | Round | Raid | Birds | Market pot per crop |
 |---|---|---|---|

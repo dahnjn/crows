@@ -17,7 +17,8 @@ Once the repo is on GitHub Pages, anyone with the link can run their own game.
 3. **Names and seats:** teams type their farm's name. Switch any seat to **Computer plays** to fill it with a computer farm. A seat nobody joins is planted by the computer when planning ends.
 4. **Planning:** press **Start game**. Every team plans at once while the clock runs, 3 minutes by default (1, 2, 3 or 5 minutes, or no clock). Planning ends when time runs out, when every team presses **We're ready**, or when you press **End planning**.
 5. **Raid:** once you press **Release crows**, the countdown and the raid play on the big screen and on every team's device.
-6. **Market:** results show on every screen. The gamemaster starts the next round.
+6. **Raid map:** after each raid, every screen shows where birds ate (red) and where they were scared off (blue). The gamemaster presses **See the scores**.
+7. **Market:** results show on every screen. The gamemaster starts the next round.
 
 Good to know:
 - **No accounts:** the screens connect straight to each other. The free PeerJS service only introduces them.

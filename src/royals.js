@@ -51,7 +51,7 @@ function updRoyal(c,dt){c.stT+=dt;const K=ROYAL[c.kind];let tx=c.x,ty=c.y,tz=1,s
  case'work':{const s=c.tgt;
   if(s&&s.feast){const cp=crops[s.r][s.q];c.x=s.x;c.y=s.y;c.vx=c.vy=0;c.z=.12;flap=0;
    c.peck=Math.max(0,Math.sin(c.stT*14));c.look=Math.sin(c.stT*2.3)*.4;
-   if(cp&&cp.hp>0){const was=cp.hp;cp.hp=Math.max(0,cp.hp-QFEAST*dt);
+   if(cp&&cp.hp>0){const was=cp.hp;cp.hp=Math.max(0,cp.hp-QFEAST*dt);if(sim.heatE)sim.heatE[s.r*W+s.q]+=was-cp.hp;
     if(R()<dt*6)parts.push({x:s.x+(R()-.5)*.3,y:s.y+(R()-.5)*.3,z:.15,vx:(R()-.5)*1.2,vy:(R()-.5)*1.2,vz:.6+R()*.8,life:.6,col:CROPS[cp.t].color});
     if(cp.hp<=0&&was>0&&sim.feast)sim.feast[s.team]++}
    if(!cp||cp.hp<=0){c.tgt=null;c.st='lift';c.stT=0;c.peck=0;c.look=0;c.vx=Math.cos(c.h)*1.5;c.vy=Math.sin(c.h)*1.5}

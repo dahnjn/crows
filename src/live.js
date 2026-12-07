@@ -94,7 +94,7 @@ const LIVE=(()=>{
  function frameData(){const q=v=>Math.round((v||0)*100),id=o=>o.nid||(o.nid=++nid);
   const hp=[];for(let r=0;r<W;r++)for(let c=0;c<W;c++){const cp=crops[r][c];if(!cp)continue;const i=r*W+c,v=Math.round(cp.hp*1000);if(lastHp[i]!==v){lastHp[i]=v;hp.push(i,cp.hp)}}
   return{k:'fr',rt:q(sim.rt),ph:sim.phase,st:sim.startTeam,sp:sim.speed,hp,
-   cr:crows.map(c=>[id(c),c.kind,q(c.x),q(c.y),q(c.z),q(c.h),c.st,q(c.flapAmt),q(c.bank),q(c.tuck),q(c.peck),q(c.look),q(c.size),q(c.seed),c.sat?1:0]),
+   cr:crows.map(c=>[id(c),c.kind,q(c.x),q(c.y),q(c.z),q(c.h),c.st,q(c.flapAmt),q(c.bank),q(c.tuck),q(c.peck),q(c.look),q(c.size),q(c.seed),c.sat?1:0,c.scout?1:0]),
    ry:royals.map(c=>[id(c),c.kind,q(c.x),q(c.y),q(c.z),q(c.h),c.st,q(c.flapAmt),q(c.bank),q(c.tuck),q(c.peck),q(c.look),q(c.size),q(c.seed),0]),
    hk:hawks.map(h=>[h.team,q(h.x),q(h.y),q(h.z),q(h.h),h.tgt?1:0]),
    sc:order().map(s=>[q(s.x),q(s.y),q(s.hd),q(s.walk),(s.headless?1:0)|(s.cut?2:0)|(s.held?4:0),s.head?[q(s.head.x),q(s.head.y),q(s.head.rot)]:0,s.look==null?null:q(s.look)]),
@@ -114,7 +114,7 @@ const LIVE=(()=>{
   const m=S.mode;
   if(m!==game.mode){
    if(m==='raid'){if(game.mode!=='countdown'){game.mode='raid';$('#fx').hidden=true;$('#cdbg').hidden=true;renderRail()}}
-   else{if(m==='results'||m==='final'||m==='lobby'||m==='setup')toAmbient();setMode(m)}}
+   else{if(m==='results'||m==='map'||m==='final'||m==='lobby'||m==='setup')toAmbient();setMode(m)}}
   if(game.mode==='setup'){if(Math.abs(game.left-S.left)>1.2||S.paused!==game.paused)game.left=S.left;game.paused=S.paused;myReady=!!S.ready[L.me]}
   const sig=JSON.stringify([game.mode,game.round,S.ready,S.on,S.cpu,S.teams.map(x=>[x.n,x.tot]),myReady]);
   if(sig!==railSig){railSig=sig;renderRail();if(game.mode==='lobby')refreshTeamLobby()}}
@@ -126,7 +126,7 @@ const LIVE=(()=>{
   const sync=(list,arr,royal)=>{const by=new Map(list.map(o=>[o.nid,o]));return arr.map(a=>{let o=by.get(a[0]);
    const nx=qv(a[2]),ny=qv(a[3]),nz=qv(a[4]),nh=qv(a[5]);
    if(!o||o.mem){o={nid:a[0],x:nx,y:ny,z:nz,h:nh,phase:R()*6.28,royal};}
-   Object.assign(o,{kind:a[1],tx:nx,ty:ny,tz:nz,th:nh,st:a[6],flapAmt:qv(a[7]),bank:qv(a[8]),tuck:qv(a[9]),peck:qv(a[10]),look:qv(a[11]),size:qv(a[12]),seed:qv(a[13]),sat:!!a[14]});return o})};
+   Object.assign(o,{kind:a[1],tx:nx,ty:ny,tz:nz,th:nh,st:a[6],flapAmt:qv(a[7]),bank:qv(a[8]),tuck:qv(a[9]),peck:qv(a[10]),look:qv(a[11]),size:qv(a[12]),seed:qv(a[13]),sat:!!a[14],scout:!!a[15]});return o})};
   crows=sync(crows,F.cr,false);royals=sync(royals,F.ry,true);
   hawks=F.hk.map((a,i)=>{const o=hawks[i]&&hawks[i].remote?hawks[i]:{remote:1,x:qv(a[1]),y:qv(a[2]),z:qv(a[3]),h:qv(a[4]),phase:R()*6.28};
    Object.assign(o,{team:a[0],tx:qv(a[1]),ty:qv(a[2]),tz:qv(a[3]),th:qv(a[4]),tgt:a[5]?1:null,home:qv(a[1])});return o});
@@ -179,15 +179,17 @@ const LIVE=(()=>{
    <section><div class="head">Teams</div><div class="stand tst">${teamRows()}</div></section>`;
   if(m==='ready'||m==='countdown')h+=`<section><div class="hint">Every farm is planted. Release the crows when the class is watching.</div><button class="play" id="go" data-act="release"${m==='countdown'?' disabled':''}>${ICON.play}Release crows</button></section>`;
   if(m==='raid'){const n=SPEEDS.indexOf(sim.speed)+1;h+=`<section><div class="group"><button data-act="speed" title="Speed"><svg viewBox="0 0 24 24" fill="currentColor">${[0,1,2].map(i=>`<path d="M${4+i*6} 7l6 5-6 5z" opacity="${i<n?1:.18}"/>`).join('')}</svg><span class="cap">Speed ${sim.speed}×</span></button></div></section>`}
+  if(m==='map')h+=secMap(true);
   if(m!=='lobby'&&m!=='setup')h+=`<section><div class="group"><button data-act="links">${ICL}<span class="cap">Team links</span></button></div></section>`;
-  return h+secStand(m)+secKey(m)}
+  return h+(m==='map'?'':secStand(m))+secKey(m)}
  function teamRail(){const m=game.mode,T=game.teams[L.me];let h='';
   if(m!=='lobby')h+=secRound();
   if(m==='setup')h+=`<section class="turn" style="--tc:${TEAMC[L.me]}"><div class="tname"><i></i><span>${esc(T.name)}</span></div><div class="clock" id="clock"></div>
    <button class="play${myReady?' rdy':''}" data-act="ready">${myReady?'Ready. Tap to keep planning':`We're ready${ICON.next}`}</button></section>${secTools(T)}`;
   if(m==='ready'||m==='countdown')h+=`<section><div class="hint">Every farm is planted. Watch for the crows.</div></section>`;
+  if(m==='map')h+=secMap(false);
   if(m==='lobby'||m==='setup')h+=`<section><div class="head">Teams</div><div class="stand tst">${teamRows()}</div></section>`;
-  return h+secStand(m)+secKey(m)}
+  return h+(m==='map'?'':secStand(m))+secKey(m)}
 
  /* ---------- hooks the game calls ---------- */
  L.canEdit=()=>!L.host;

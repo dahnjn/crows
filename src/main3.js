@@ -13,6 +13,7 @@ function draw(){const x=ctx;x.setTransform(1,0,0,1,0,0);x.clearRect(0,0,cv.width
  tf(x);drawKoi(x);drawCritters(x);for(const s of scs)drawFootprint(x,s);
  if(camMoving){const r0=Math.max(0,Math.floor(cam.y)),c0=Math.max(0,Math.floor(cam.x)),r1=Math.min(W,Math.ceil(cam.y+cam.w)),c1=Math.min(W,Math.ceil(cam.x+cam.w));for(let r=r0;r<r1;r++)for(let c=c0;c<c1;c++){const cp=crops[r][c];if(cp)drawCrop(x,r,c,cp)}}
  else{renderCrops();x.setTransform(1,0,0,1,0,0);x.drawImage(ccv,0,0);tf(x)}
+ drawScoutGlow(x);if(game.mode==='map')drawHeat(x);
  for(const h of hens)drawHen(x,h,true);
  for(const h of hens)drawHen(x,h,false);
  const ed=canEdit(),T=game.team;
@@ -49,7 +50,7 @@ function draw(){const x=ctx;x.setTransform(1,0,0,1,0,0);x.clearRect(0,0,cv.width
 /* team names sit in the margins, drawn in screen space so they stay crisp */
 function drawLabels(x){if(cam.w<W)return;x.setTransform(DPR,0,0,DPR,0,0);const fs=Math.max(10,Math.min(14,S*.42));
  x.font=FARMFONT.replace(' ',` ${Math.round(fs*1.15)}px `);x.textBaseline='middle';
- let pct=null;if(raidOn()||game.mode==='results'){const v=teamValue();pct=v.t.map((n,t)=>sim.startTeam&&sim.startTeam[t]?Math.round(n/sim.startTeam[t]*100):null)}
+ let pct=null;if(raidOn()||game.mode==='results'||game.mode==='map'){const v=teamValue();pct=v.t.map((n,t)=>sim.startTeam&&sim.startTeam[t]?Math.round(n/sim.startTeam[t]*100):null)}
  for(let t=0;t<4;t++){const[r0,c0]=FO[t],wx=c0+N/2,wy=t<2?-M/2:W+M/2,sx=(wx-cam.x)*S,sy=(wy-cam.y)*S;
   const name=game.teams[t].name,extra=pct&&pct[t]!=null?'  '+pct[t]+'%':'',tw=x.measureText(name+extra).width,x0=sx-(tw+fs)/2;
   x.fillStyle=TEAMC[t];x.beginPath();x.arc(x0+fs*.3,sy,fs*.3,0,7);x.fill();
@@ -84,7 +85,7 @@ function drawLeader(t){const x=fctx,w=fx.width,h=fx.height;x.setTransform(1,0,0,
  x.restore()}
 
 /* ---------- game flow ---------- */
-function setMode(m){game.mode=m;hover=null;
+function setMode(m){game.mode=m;hover=null;if(m==='map')mapT=performance.now();
  if(m==='setup'){game.left=game.setupSecs;game.paused=false;tool={kind:'crop',v:'corn'};setCam(LIVE&&LIVE.host?-1:game.team)}
  else setCam(-1);
  $('#report').hidden=!['lobby','results','final'].includes(m);
@@ -117,6 +118,7 @@ function act(a,el){
  case'speed':sim.speed=SPEEDS[(SPEEDS.indexOf(sim.speed)+1)%3];renderRail();break;
  case'nextround':game.round++;game.team=firstHuman();replantAll();sim.startTeam=null;setMode('setup');break;
  case'final':setMode('final');break;
+ case'scores':if(game.mode==='map')setMode('results');break;
  case'newgame':game.teams.forEach(T=>{T.total=0;T.last=0;T.hawks=0});game.rounds=[];game.round=1;sim.startTeam=null;replantAll();setMode('lobby');break;
  default:if(LIVE)LIVE.act(a,el);
  }
@@ -140,8 +142,9 @@ function railHTML(){if(LIVE)return LIVE.railHTML();const m=game.mode,L=lvl(),T=g
   h+=`<section class="turn" style="--tc:${TEAMC[game.team]}"><div class="tname"><i></i><span>${esc(T.name)}</span></div>
   <button class="play" data-act="next">I'm ready${ICON.next}</button></section>`;h+=secTools(T)}
  if(m==='ready'||m==='countdown')h+=`<section><button class="play" id="go" data-act="release"${m==='countdown'?' disabled':''}>${ICON.play}Release crows</button></section>`;
+ if(m==='map')h+=secMap(true);
  if(m==='raid'){const n=SPEEDS.indexOf(sim.speed)+1;h+=`<section><div class="group"><button data-act="speed" title="Speed"><svg viewBox="0 0 24 24" fill="currentColor">${[0,1,2].map(i=>`<path d="M${4+i*6} 7l6 5-6 5z" opacity="${i<n?1:.18}"/>`).join('')}</svg><span class="cap">Speed ${sim.speed}×</span></button></div></section>`}
- h+=secStand(m)+secKey(m);
+ h+=(m==='map'?'':secStand(m))+secKey(m);
  return h}
 function secRound(){const L=lvl();return `<section><div class="head">Round ${game.round} of ${ROUNDS}</div><div class="lvl">${esc(L.name)}</div><div class="lvlbar">${LEVELS.map((_,i)=>`<b class="${i<game.round?'on':''}"></b>`).join('')}</div></section>`}
 function secTools(T){return`  <section><div class="head">Plant</div><div class="group">${Object.keys(CROPS).map(k=>`<button data-act="crop" data-k="${k}" title="${k==='eggs'?'Chickens: paint coop tiles. Every 3 touching tiles get a chicken, which lays an egg on each':CROPS[k].name+', '+CROPS[k].count+' per tile'}"${pr(tool.kind==='crop'&&tool.v===k)}>${cropIcon(k)}<span class="cap">${k==='eggs'?'Chickens':CROPS[k].name}</span></button>`).join('')}</div></section>
@@ -156,7 +159,7 @@ function secStand(m){if(m==='lobby')return'';const live=m==='raid'||m==='countdo
 const RANKN=['I','II','III','IV','V'],ORD=['1st','2nd','3rd','4th','5th'];
 function standOrder(){return[0,1,2,3].sort((a,b)=>game.teams[b].total-game.teams[a].total||a-b)}
 function rankOf(t){const v=game.teams[t].total;return Math.max(...game.teams.map(T=>T.total))>0?game.teams.filter(T=>T.total>v).length:-1}
-function secKey(m){return`<div class="sep"></div><section>${m==='lobby'?'':`<div class="head">${m==='raid'||m==='results'?'This wave':'Next wave'}</div>`}<div class="key">${(()=>{const mix=waveMix();return[1,2,3].map(k=>`<div${m!=='lobby'&&!mix[k]?' class="none"':''}><canvas data-kind="${k}" width="168" height="120"></canvas><div><b>${CK[k].name}</b>${m!=='lobby'?`<span class="ct">${mix[k]?mix[k]:'none'}</span>`:''}</div></div>`).join('')+[4,5].map(k=>{const on=game.round>=ROYAL[k].from;
+function secKey(m){return`<div class="sep"></div><section>${m==='lobby'?'':`<div class="head">${m==='raid'||m==='results'||m==='map'?'This wave':'Next wave'}</div>`}<div class="key">${(()=>{const mix=waveMix();return[1,2,3].map(k=>`<div${m!=='lobby'&&!mix[k]?' class="none"':''}><canvas data-kind="${k}" width="168" height="120"></canvas><div><b>${CK[k].name}</b>${m!=='lobby'?`<span class="ct">${mix[k]?mix[k]:'none'}</span>`:''}</div></div>`).join('')+[4,5].map(k=>{const on=game.round>=ROYAL[k].from;
   return`<div class="royal${m!=='lobby'&&!on?' none':''}"><canvas data-kind="${k}" width="168" height="120"></canvas><div><b>${CK[k].name}</b>${m!=='lobby'&&on?'<span class="ct">1</span>':`<span class="ct when">From round ${ROYAL[k].from}</span>`}</div></div>`}).join('')})()}</div></section>`}
 function standHTML(){const live=game.mode==='raid'&&sim.startTeam;let v=null;if(live)v=teamValue();
  return standOrder().map(t=>{const T=game.teams[t],r=rankOf(t),rk=`<span class="rk">${r<0?'':ORD[r]}</span>`,cls=`lb${r>=0?' r'+(r+1):''}`;
@@ -221,3 +224,34 @@ function settle(root){const rows=[...root.querySelectorAll('tr[data-t]')];if(!ro
  par.getBoundingClientRect();
  for(const r of rows){r.style.transition='transform .55s cubic-bezier(.2,.8,.2,1)';r.style.transform='';
   const rk=r.querySelector('.rk');if(rk)rk.textContent=r.dataset.rk;if(r.dataset.cls)r.classList.add(r.dataset.cls);r.classList.add('ranked')}}
+
+/* ---------- raid map: after each raid, warm heat where birds ate and cool marks where they were scared off ---------- */
+let mapT=0;
+function secMap(btn){return`<section><div class="head">Raid map</div><div class="mapkey"><span><i class="ate"></i>Birds ate here</span><span><i class="scared"></i>Birds were scared off here</span></div>
+ ${btn?`<button class="play" data-act="scores">See the scores${ICON.next}</button>`:'<div class="hint">The scores come next.</div>'}</section>`}
+function drawHeat(x){const g=game.rounds[game.rounds.length-1];if(!g||!g.heat)return;
+ const k=Math.min(1,(performance.now()-mapT)/700),e=g.heat.e,s=g.heat.s;
+ x.fillStyle=`rgba(46,36,26,${.22*k})`;x.fillRect(-M,-M,W+2*M,W+2*M);
+ for(let i=0;i<e.length;i+=2){const r=e[i]/W|0,c=e[i]%W,v=Math.min(1,e[i+1]/90),cx=c+.5,cy=r+.5,rad=.55+v*.3;
+  const gr=x.createRadialGradient(cx,cy,0,cx,cy,rad);gr.addColorStop(0,`rgba(205,40,24,${(.25+.6*v)*k})`);gr.addColorStop(.45,`rgba(238,120,36,${(.18+.4*v)*k})`);gr.addColorStop(1,'rgba(250,200,60,0)');
+  x.fillStyle=gr;x.beginPath();x.arc(cx,cy,rad,0,7);x.fill()}
+ for(const[a,b]of s){const cx=a/10,cy=b/10,gr=x.createRadialGradient(cx,cy,0,cx,cy,.3);gr.addColorStop(0,`rgba(40,120,200,${.55*k})`);gr.addColorStop(1,'rgba(90,170,230,0)');
+  x.fillStyle=gr;x.beginPath();x.arc(cx,cy,.3,0,7);x.fill()}
+ for(const[a,b]of s){x.fillStyle=`rgba(235,246,255,${.85*k})`;x.beginPath();x.arc(a/10,b/10,.035,0,7);x.fill()}}
+
+/* ---------- scouts: while they circle, the tiles they rate weakest light up as they pass over ---------- */
+const sGlow=new Float32Array(W*W),sRate=new Float32Array(W*W);let sgLast=0,sgRe=0;
+function drawScoutGlow(x){const now=performance.now()/1000,dt=Math.min(.05,Math.max(0,now-(sgLast||now)));sgLast=now;const ph=sim.phase;
+ if(ph==='scout'){
+  if((sgRe-=dt)<=0){sgRe=.3;for(let r=0;r<W;r++)for(let c=0;c<W;c++){const cp=crops[r][c],i=r*W+c;
+   if(!cp||cp.hp<6){sRate[i]=0;continue}const f=fearAt(c+.5,r+.5,CROPS[cp.t].tree?.36:0).f;sRate[i]=Math.max(0,1-f/.45)}}
+  for(const b of crows){if(!b.scout||b.gone)continue;
+   for(let r=Math.max(0,Math.floor(b.y-2.4));r<=Math.min(W-1,Math.floor(b.y+2.4));r++)for(let c=Math.max(0,Math.floor(b.x-2.4));c<=Math.min(W-1,Math.floor(b.x+2.4));c++){const i=r*W+c;
+    if(sRate[i]>.35&&Math.hypot(c+.5-b.x,r+.5-b.y)<2.4)sGlow[i]=Math.min(1,sGlow[i]+dt*1.6)}
+   if((b.st==='dive'||b.st==='ground')&&b.r!=null&&inb(b.r,b.c))sGlow[b.r*W+b.c]=1}}
+ else if(ph==='raid'||ph==='depart'){for(let i=0;i<W*W;i++)if(sGlow[i]>0)sGlow[i]=Math.max(0,sGlow[i]-dt*.3)}
+ else{sGlow.fill(0);return}
+ const p=.75+.25*Math.sin(now*3.2);x.lineWidth=2.2/S;
+ for(let i=0;i<W*W;i++){const a=sGlow[i]*Math.max(.5,sRate[i]);if(a<.02)continue;const r=i/W|0,c=i%W;
+  x.fillStyle=`rgba(255,222,110,${.34*a*p})`;rr(x,c+.05,r+.05,.9,.9,.14);x.fill();
+  x.strokeStyle=`rgba(206,140,24,${.8*a*p})`;rr(x,c+.07,r+.07,.86,.86,.13);x.stroke()}}

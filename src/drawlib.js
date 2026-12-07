@@ -55,9 +55,24 @@ function drawHen(x,h,shadow){x.save();x.translate(h.x+(shadow?.05:0),h.y+(shadow
  x.fillStyle='#2a1f1a';for(const sg of[-1,1]){x.beginPath();x.arc(hx+.02,sg*.033,.011,0,7);x.fill()}
  x.restore()}
 function drawFootprint(x,s){
- x.fillStyle='rgba(110,85,50,.08)';for(const[r,c]of s.cells)rr(x,c+.035,r+.035,.93,.93,.14),x.fill();
+ /* the tiles a piece stands on get a bed of straw (a steel plate for robots), so they read as taken, not as bare soil */
+ if(s.size==='R'){for(const[r,c]of(s.route&&s.route.length?s.route:s.cells)){const X=c+.06,Y=r+.06;
+  x.fillStyle='rgba(60,42,20,.2)';rr(x,X+.02,Y+.04,.88,.88,.14);x.fill();x.fillStyle='#c9ced3';rr(x,X,Y,.88,.88,.14);x.fill();
+  x.strokeStyle='rgba(90,104,116,.28)';x.lineWidth=.02;for(const g of[.29,.59]){x.beginPath();x.moveTo(X+g,Y+.04);x.lineTo(X+g,Y+.84);x.moveTo(X+.04,Y+g);x.lineTo(X+.84,Y+g);x.stroke()}
+  x.fillStyle='rgba(70,84,96,.5)';for(const[px,py]of[[.1,.1],[.78,.1],[.1,.78],[.78,.78]]){x.beginPath();x.arc(X+px,Y+py,.022,0,7);x.fill()}
+  x.strokeStyle='rgba(70,84,96,.6)';x.lineWidth=.03;rr(x,X,Y,.88,.88,.14);x.stroke()}}
+ else if(s.cells&&s.cells.length){let r0=1e9,c0=1e9,r1=-1,c1=-1;for(const[r,c]of s.cells){r0=Math.min(r0,r);c0=Math.min(c0,c);r1=Math.max(r1,r);c1=Math.max(c1,c)}
+  const X=c0+.05,Y=r0+.05,Wd=c1-c0+.9,Ht=r1-r0+.9,robot=s.size==='R';
+  x.save();x.fillStyle='rgba(60,42,20,.22)';rr(x,X+.03,Y+.05,Wd,Ht,.16);x.fill();
+  x.fillStyle=robot?'#c3c9cf':'#e6cf8f';rr(x,X,Y,Wd,Ht,.16);x.fill();x.clip();
+  if(robot){x.strokeStyle='rgba(90,104,116,.35)';x.lineWidth=.02;for(let gx=X+.25;gx<X+Wd;gx+=.25){x.beginPath();x.moveTo(gx,Y);x.lineTo(gx,Y+Ht);x.stroke()}for(let gy=Y+.25;gy<Y+Ht;gy+=.25){x.beginPath();x.moveTo(X,gy);x.lineTo(X+Wd,gy);x.stroke()}
+   x.fillStyle='rgba(70,84,96,.5)';for(const[px,py]of[[X+.1,Y+.1],[X+Wd-.1,Y+.1],[X+.1,Y+Ht-.1],[X+Wd-.1,Y+Ht-.1]]){x.beginPath();x.arc(px,py,.025,0,7);x.fill()}}
+  else{const id=(s.id|0)+7;x.lineCap='round';
+   for(let k=0;k<Math.round(26*Wd*Ht);k++){const px=X+hr(id,k,401)*Wd,py=Y+hr(id,k,402)*Ht,a=(hr(id,k,403)-.5)*.9+(k%2?0:Math.PI/2*.15),L=.12+hr(id,k,404)*.14;
+    x.strokeStyle=k%3?'rgba(176,132,52,.55)':'rgba(255,240,190,.75)';x.lineWidth=.018;x.beginPath();x.moveTo(px-Math.cos(a)*L/2,py-Math.sin(a)*L/2);x.lineTo(px+Math.cos(a)*L/2,py+Math.sin(a)*L/2);x.stroke()}}
+  x.restore();x.strokeStyle=robot?'rgba(70,84,96,.65)':'rgba(150,108,40,.7)';x.lineWidth=.035;rr(x,X,Y,Wd,Ht,.16);x.stroke()}
  if(!s.route)return;const P=s.route;
- x.fillStyle='rgba(47,159,176,.12)';for(const[r,c]of P)rr(x,c+.035,r+.035,.93,.93,.14),x.fill();
+
  x.strokeStyle='rgba(47,159,176,.75)';x.lineWidth=.05;x.lineCap='round';x.lineJoin='round';x.setLineDash([.1,.12]);x.beginPath();
  P.forEach(([r,c],i)=>i?x.lineTo(c+.5,r+.5):x.moveTo(c+.5,r+.5));if(s.loop)x.closePath();x.stroke();x.setLineDash([]);
  x.fillStyle='rgba(47,159,176,.85)';for(let i=0;i<P.length-(s.loop?0:1);i++){const a=P[i],b=P[(i+1)%P.length],mx=(a[1]+b[1])/2+.5,my=(a[0]+b[0])/2+.5,ang=Math.atan2(b[0]-a[0],b[1]-a[1]);

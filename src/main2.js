@@ -40,7 +40,7 @@ function strike(hk){const r=hk.tr,q=hk.tc;
  sim.strikes[hk.team]++;
  blasts.push({r,c:q,t:0});rings.push({x:q+.5,y:r+.5,t:0});
  for(const c of crows){if(c.gone||c.st==='depart')continue;const d=Math.hypot(c.x-q-.5,c.y-r-.5);
-  if(d<HAWK.clear&&c.z<.8){depart(c,'off');c.boost=1;sim.alarmF[hk.team]+=2;continue}
+  if(d<HAWK.clear&&c.z<.8){scareMark(c);depart(c,'off');c.boost=1;sim.alarmF[hk.team]+=2;continue}
   if(d<HAWK.warn){c.mem.push({x:q+.5,y:r+.5,w:1.2});if(c.kind===1)c.fear+=.6*(1-d/HAWK.warn)}}}
 function updHawk(hk,dt){hk.cool=Math.max(0,hk.cool-dt);const active=sim.phase==='raid'&&sim.rt>sim.raidAt+2;let tx,ty,tz=1,sp=4.4;
  const[r0,c0]=FO[hk.team];
@@ -60,7 +60,7 @@ function pickScouts(){sim.scoutT=0;for(const c of crows.filter(c=>c.st==='circle
 
 function anyCrops(){return crops.some(row=>row.some(Boolean))}
 function startRaid(){if(raidOn())return;if(charting)endChart();
- claims={};sim.phase='arrive';sim.rt=0;sim.flees=0;sim.alarmF=[0,0,0,0];sim.spookF=[0,0,0,0];sim.quit=0;sim.full=0;sim.out={};sim.strikes=[0,0,0,0];sim.heads=[0,0,0,0];sim.wires=[0,0,0,0];sim.feast=[0,0,0,0];scs.forEach(s=>s.scares=0);resetRoyalDamage();
+ claims={};sim.phase='arrive';sim.rt=0;sim.flees=0;sim.alarmF=[0,0,0,0];sim.spookF=[0,0,0,0];sim.quit=0;sim.full=0;sim.out={};sim.strikes=[0,0,0,0];sim.heads=[0,0,0,0];sim.wires=[0,0,0,0];sim.feast=[0,0,0,0];sim.heatE=new Float32Array(W*W);sim.heatS=[];scs.forEach(s=>s.scares=0);resetRoyalDamage();
  hawks=[];game.teams.forEach((T,t)=>{for(let i=0;i<T.hawks;i++)hawks.push(mkHawk(t,i,T.hawks))});blasts=[];
  const v=teamValue();sim.startTeam=v.t;sim.grown={};for(const row of crops)for(const cp of row)if(cp)sim.grown[cp.t]=1;
  sim.flock=flockSize();spawnRaid();royals=royalKinds().map(mkRoyal)}
@@ -71,9 +71,11 @@ function endRound(){const v=teamValue(),Q={},price={};
  const rev=v.by.map(by=>Object.keys(CROPS).reduce((a,k)=>a+(by[k]||0)*price[k],0));
  const saved=v.t.map((n,t)=>sim.startTeam[t]?n/sim.startTeam[t]:0);
  game.teams.forEach((T,t)=>{T.last=rev[t];T.total+=rev[t]});
- game.rounds.push({round:game.round,pot:MARKET(),level:lvl().name,Q,price,rev,saved,by:v.by,strikes:sim.strikes.slice(),heads:(sim.heads||[0,0,0,0]).slice(),wires:(sim.wires||[0,0,0,0]).slice(),feast:(sim.feast||[0,0,0,0]).slice()});
+ game.rounds.push({round:game.round,pot:MARKET(),level:lvl().name,Q,price,rev,saved,by:v.by,strikes:sim.strikes.slice(),heads:(sim.heads||[0,0,0,0]).slice(),wires:(sim.wires||[0,0,0,0]).slice(),feast:(sim.feast||[0,0,0,0]).slice(),heat:heatData()});
  for(let i=0;i<5;i++)crows.push(mkCrow(W/2+(R()-.5)*14,-M-2-R()*3,'transit'));
- setMode('results')}
+ setMode('map')}
+function scareMark(c){if(sim.heatS&&raidOn()&&sim.heatS.length<700)sim.heatS.push([Math.round(c.x*10),Math.round(c.y*10)])}
+function heatData(){const e=[];if(sim.heatE)for(let i=0;i<W*W;i++)if(sim.heatE[i]>=1)e.push(i,Math.round(sim.heatE[i]));return{e,s:sim.heatS||[]}}
 function resultsCard(){const g=game.rounds[game.rounds.length-1],last=game.round>=ROUNDS;
  const crops_=Object.keys(CROPS).filter(k=>sim.grown[k]);
  const mk=crops_.map(k=>`<tr><td><span class="nm">${cropIcon(k)}${CROPS[k].name}</span></td><td>${g.Q[k]}</td><td>${g.Q[k]?'$'+g.price[k].toFixed(2):'none left'}</td></tr>`).join('');

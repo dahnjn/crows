@@ -31,7 +31,7 @@ function goPerch(c){const ts=[];for(let r=0;r<W;r++)for(let q=0;q<W;q++)if(plot.
  c.st='perch';c.stT=0;c.sat=false;c.tx=q+.5+(R()-.5)*.5;c.ty=r+.5+(R()-.5)*.5;c.zl=.45;c.sit=2+R()*3;return true}
 function flee(c){release(c);const s=c.src;let dx=c.x-(s?s.x:c.x+R()-.5),dy=c.y-(s?s.y:c.y+R()-.5),a=Math.atan2(dy,dx)+(R()-.5);
  c.fd=[Math.cos(a),Math.sin(a)];c.st='flee';c.stT=0;c.fdur=1.2+R();c.vx=c.fd[0]*3;c.vy=c.fd[1]*3;c.sat=false;c.fear=0;c.scared++;
- c.mem.push({x:c.x,y:c.y,w:1});sim.flees++;{const f=farmOf(Math.floor(c.y),Math.floor(c.x));if(f>=0)sim.alarmF[f]++}if(s)s.scares++;rings.push({x:c.x,y:c.y,t:0});
+ c.mem.push({x:c.x,y:c.y,w:1});sim.flees++;scareMark(c);{const f=farmOf(Math.floor(c.y),Math.floor(c.x));if(f>=0)sim.alarmF[f]++}if(s)s.scares++;rings.push({x:c.x,y:c.y,t:0});
  for(const o of crows){if(o===c||o.gone)continue;if(Math.hypot(o.x-c.x,o.y-c.y)<2.5)o.mem.push({x:c.x,y:c.y,w:.3});if(o.kind!==1)continue;if(o.st!=='ground'&&o.st!=='dive'&&o.st!=='perch')continue;const dd=Math.hypot(o.x-c.x,o.y-c.y);if(dd<2.4){o.fear+=.72*(1-dd/2.4);o.src=o.src||s}}}
 function spawnRaid(){const n=flockSize()-crows.length,side=R()*4|0;
  for(let i=0;i<n;i++){let x,y;const o=(R()-.5)*W*.6,b=-M-2-R()*5;
@@ -73,7 +73,7 @@ function updCrow(c,dt){
   if(!cp||cp.hp<=0){const t=chooseNear(c);if(t&&c.gut<c.cap){setTarget(c,t.r,t.q);c.boost=.3}else takeoff(c);break}
   c.alertT-=dt;if(c.alertT<=0){c.alert=!c.alert;c.alertT=c.alert?(c.slow?.9:.4)+R()*.7:(c.slow?.8:1.4)+R()*(c.slow?1.5:3);if(c.alert)c.look=(R()-.5)*2}
   if(!c.alert){const p=Math.sin(c.pk);c.pk+=dt*15.5*(c.slow?.3:1)*(c.rs||1);const s=Math.sin(c.pk);c.peck=Math.max(0,s);c.look*=.9;
-   if(p<.9&&s>=.9){const dmg=3.4*CROPS[cp.t].appeal*(cp.t==='eggs'?1.8:1)*c.bold*(.8+R()*.4)*(c.kind===3?2.2:1);cp.hp=Math.max(0,cp.hp-dmg);c.gut+=dmg;c.dmg=(c.dmg||0)+dmg;
+   if(p<.9&&s>=.9){const dmg=3.4*CROPS[cp.t].appeal*(cp.t==='eggs'?1.8:1)*c.bold*(.8+R()*.4)*(c.kind===3?2.2:1);{const h0=cp.hp;cp.hp=Math.max(0,cp.hp-dmg);if(sim.heatE)sim.heatE[c.r*W+c.c]+=h0-cp.hp}c.gut+=dmg;c.dmg=(c.dmg||0)+dmg;
     const hx=c.x+Math.cos(c.h)*.22,hy=c.y+Math.sin(c.h)*.22;for(let i=0;i<2;i++)parts.push({x:hx,y:hy,z:c.z,vx:(R()-.5)*.8,vy:(R()-.5)*.8,vz:.6+R()*.8,life:.6,col:CROPS[cp.t].color})}}
   else c.peck*=.8;
   c.fed+=dt;c.walkT-=dt;if(c.walkT<=0){c.walkT=c.kind===2?.5+R():1+R()*2.5;const wr=c.kind===2?.75:.55;c.wx=c.c+.5+(R()-.5)*wr;c.wy=c.r+.5+(R()-.5)*wr}

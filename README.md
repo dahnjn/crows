@@ -41,7 +41,7 @@ Good to know:
    - **Smart birds:** birds weigh each tile's defences, warn each other when one is scared, and grow bolder as a raid drags on.
    - **Ravens:** never scared off and eat the most, but they hunt for weak spots and slow right down inside heavy, overlapping defences.
    - **King Crow:** joins from round 3. Lands on scarecrows one farm at a time, picking the one guarding the most crops, and takes its head off. A headless scarecrow scares nothing for the rest of the raid.
-   - **Queen Crow:** joins from round 4. Lands on robots and pulls out their wiring, which stops them for the rest of the raid. In round 5 both come.
+   - **Queen Crow:** joins from round 4. Lands on robots and pulls out their wiring, which stops them for the rest of the raid. On a farm with no working robots, she eats the eggs first, then the best crop left. In round 5 both come.
    - **Repairs:** heads and wiring are mended before the next round.
 4. **Market:**
    - **Pot:** each crop has a pot of $100 × the round number, so $100 in round 1 up to $500 in round 5.

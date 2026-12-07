@@ -31,7 +31,7 @@ const CK={
  3:{name:'Raven',say:'Big, purple and clever. Never scared off; hunts weak spots and slows in heavy defences.',body:'#4b2b72',wing:'#3a1f5c',head:'#43265f',tail:'wedge',beak:.17,bw:.032,sheen:'rgba(205,165,255,.65)',scale:1.5,ruff:true},
  /* the royals: far bigger, never scared, never eat; they go after your defences instead */
  4:{name:'King Crow',say:'Arrives in round 3. Lands on scarecrows and takes their heads off.',body:'#141018',wing:'#0d0a11',head:'#141018',tail:'wedge',beak:.17,bw:.034,sheen:'rgba(244,200,92,.9)',scale:3,ruff:true,royal:'king'},
- 5:{name:'Queen Crow',say:'Arrives in round 4. Lands on robots and pulls out their wiring.',body:'#173a4c',wing:'#0f2a3a',head:'#1a4256',tail:'wedge',beak:.15,bw:.028,sheen:'rgba(150,240,228,.9)',scale:2.75,royal:'queen'}};
+ 5:{name:'Queen Crow',say:'Arrives in round 4. Lands on robots and pulls out their wiring. Where a farm has no working robots, she eats the eggs first.',body:'#173a4c',wing:'#0f2a3a',head:'#1a4256',tail:'wedge',beak:.15,bw:.028,sheen:'rgba(150,240,228,.9)',scale:2.75,royal:'queen'}};
 const LEVELS=[
  {name:'Stragglers',say:'A few hungry crows.',mult:.55,share:[.8,.2,0],hunger:1.25},
  {name:'Flock',say:'A bigger flock, with hooded crows.',mult:.75,share:[.65,.25,.1],hunger:1.3},

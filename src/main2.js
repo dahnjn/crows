@@ -60,7 +60,7 @@ function pickScouts(){sim.scoutT=0;for(const c of crows.filter(c=>c.st==='circle
 
 function anyCrops(){return crops.some(row=>row.some(Boolean))}
 function startRaid(){if(raidOn())return;if(charting)endChart();
- claims={};sim.phase='arrive';sim.rt=0;sim.flees=0;sim.alarmF=[0,0,0,0];sim.spookF=[0,0,0,0];sim.quit=0;sim.full=0;sim.out={};sim.strikes=[0,0,0,0];sim.heads=[0,0,0,0];sim.wires=[0,0,0,0];scs.forEach(s=>s.scares=0);resetRoyalDamage();
+ claims={};sim.phase='arrive';sim.rt=0;sim.flees=0;sim.alarmF=[0,0,0,0];sim.spookF=[0,0,0,0];sim.quit=0;sim.full=0;sim.out={};sim.strikes=[0,0,0,0];sim.heads=[0,0,0,0];sim.wires=[0,0,0,0];sim.feast=[0,0,0,0];scs.forEach(s=>s.scares=0);resetRoyalDamage();
  hawks=[];game.teams.forEach((T,t)=>{for(let i=0;i<T.hawks;i++)hawks.push(mkHawk(t,i,T.hawks))});blasts=[];
  const v=teamValue();sim.startTeam=v.t;sim.grown={};for(const row of crops)for(const cp of row)if(cp)sim.grown[cp.t]=1;
  sim.flock=flockSize();spawnRaid();royals=royalKinds().map(mkRoyal)}
@@ -71,7 +71,7 @@ function endRound(){const v=teamValue(),Q={},price={};
  const rev=v.by.map(by=>Object.keys(CROPS).reduce((a,k)=>a+(by[k]||0)*price[k],0));
  const saved=v.t.map((n,t)=>sim.startTeam[t]?n/sim.startTeam[t]:0);
  game.teams.forEach((T,t)=>{T.last=rev[t];T.total+=rev[t]});
- game.rounds.push({round:game.round,pot:MARKET(),level:lvl().name,Q,price,rev,saved,by:v.by,strikes:sim.strikes.slice(),heads:(sim.heads||[0,0,0,0]).slice(),wires:(sim.wires||[0,0,0,0]).slice()});
+ game.rounds.push({round:game.round,pot:MARKET(),level:lvl().name,Q,price,rev,saved,by:v.by,strikes:sim.strikes.slice(),heads:(sim.heads||[0,0,0,0]).slice(),wires:(sim.wires||[0,0,0,0]).slice(),feast:(sim.feast||[0,0,0,0]).slice()});
  for(let i=0;i<5;i++)crows.push(mkCrow(W/2+(R()-.5)*14,-M-2-R()*3,'transit'));
  setMode('results')}
 function resultsCard(){const g=game.rounds[game.rounds.length-1],last=game.round>=ROUNDS;
@@ -89,6 +89,7 @@ function resultsCard(){const g=game.rounds[game.rounds.length-1],last=game.round
 function royalLine(g){const H=(g.heads||[]).reduce((a,b)=>a+b,0),Wr=(g.wires||[]).reduce((a,b)=>a+b,0),me=LIVE?LIVE.me:firstHuman(),bits=[],ofy=n=>me<0?'':` (${n} of yours)`;
  if(H)bits.push(`the King Crow took ${H} scarecrow head${H>1?'s':''}${ofy(g.heads[me])}`);
  if(Wr)bits.push(`the Queen Crow cut the wiring on ${Wr} robot${Wr>1?'s':''}${ofy(g.wires[me])}`);
+ const Fe=(g.feast||[]).reduce((a,b)=>a+b,0);if(Fe)bits.push(`the Queen Crow ate ${Fe} tile${Fe>1?'s':''} of crops on farms with no robots left${ofy(g.feast[me])}`);
  return bits.length?`<p>This round ${bits.join(', and ')}. Everything is mended before the next round.</p>`:''}
 /* the crop that paid the most per piece: in each round, and over the whole game (everything paid for it / every piece of it sold) */
 function bestCrops(){const per=game.rounds.map(g=>{let k=null;for(const c in g.price)if(g.Q[c]&&(!k||g.price[c]>g.price[k]))k=c;return k?{round:g.round,k,p:g.price[k],q:g.Q[k]}:{round:g.round,k:null}});

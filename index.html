@@ -238,7 +238,7 @@ const CK={
  3:{name:'Raven',say:'Big, purple and clever. Never scared off; hunts weak spots and slows in heavy defences.',body:'#4b2b72',wing:'#3a1f5c',head:'#43265f',tail:'wedge',beak:.17,bw:.032,sheen:'rgba(205,165,255,.65)',scale:1.5,ruff:true},
  /* the royals: far bigger, never scared, never eat; they go after your defences instead */
  4:{name:'King Crow',say:'Arrives in round 3. Lands on scarecrows and takes their heads off.',body:'#141018',wing:'#0d0a11',head:'#141018',tail:'wedge',beak:.17,bw:.034,sheen:'rgba(244,200,92,.9)',scale:3,ruff:true,royal:'king'},
- 5:{name:'Queen Crow',say:'Arrives in round 4. Lands on robots and pulls out their wiring.',body:'#173a4c',wing:'#0f2a3a',head:'#1a4256',tail:'wedge',beak:.15,bw:.028,sheen:'rgba(150,240,228,.9)',scale:2.75,royal:'queen'}};
+ 5:{name:'Queen Crow',say:'Arrives in round 4. Lands on robots and pulls out their wiring. Where a farm has no working robots, she eats the eggs first.',body:'#173a4c',wing:'#0f2a3a',head:'#1a4256',tail:'wedge',beak:.15,bw:.028,sheen:'rgba(150,240,228,.9)',scale:2.75,royal:'queen'}};
 const LEVELS=[
  {name:'Stragglers',say:'A few hungry crows.',mult:.55,share:[.8,.2,0],hunger:1.25},
  {name:'Flock',say:'A bigger flock, with hooded crows.',mult:.75,share:[.65,.25,.1],hunger:1.3},
@@ -556,7 +556,7 @@ function updSC(s,dt){if(s.size!=='R'){if(s.headless)return;const reach=SC[s.size
  const mx=s.x-ox,my=s.y-oy;if(Math.hypot(mx,my)>1e-4)s.hd+=angD(Math.atan2(my,mx),s.hd)*Math.min(1,dt*10);s.walk+=dt*7}
 
 /* ---------- the King Crow (round 3 on) lands on scarecrows and takes their heads off;
-   the Queen Crow (round 4 on) lands on robots and pulls out their wiring. Neither eats, neither is ever scared,
+   the Queen Crow (round 4 on) lands on robots and pulls out their wiring, and on a farm with no working robots she eats, eggs first. Neither is ever scared,
    and they work their way round the farms in turn, each time picking the piece that guards the most crops. ---------- */
 let royals=[];
 const ROYAL={4:{from:3,work:2.6,delay:5,prey:s=>s.size!=='R'&&!s.headless},
@@ -572,8 +572,16 @@ function guards(s){const D=SC[s.size],r0=Math.floor(s.y-D.r),c0=Math.floor(s.x-D
 function royalTarget(c){const P=ROYAL[c.kind].prey;
  for(let i=0;i<4;i++){const f=(c.farm+i)%4;let best=null,bs=-1;
   for(const s of scs){if(s.team!==f||!P(s))continue;const v=guards(s)+R()*.5;if(v>bs){bs=v;best=s}}
+  if(!best&&c.kind===5)best=feastTile(f);
   if(best){c.farm=(f+1)%4;return best}}
  return null}
+/* a farm with no working robots left: the Queen eats, eggs first, then whatever crop is worth the most */
+function feastTile(f){if(scs.some(s=>s.team===f&&s.size==='R'&&!s.cut))return null;
+ const[r0,c0]=FO[f];let best=null,bs=-1;
+ for(let r=r0;r<r0+N;r++)for(let q=c0;q<c0+N;q++){const cp=crops[r][q];if(!cp||cp.hp<=20)continue;
+  const v=(cp.t==='eggs'?1000:0)+CROPS[cp.t].appeal*100+cp.hp*.5+R()*10;if(v>bs){bs=v;best={feast:true,team:f,r,q,x:q+.5,y:r+.5}}}
+ return best}
+const QFEAST=32;
 function royalStrike(c,s){const t=s.team;
  if(c.kind===4){s.headless=true;sim.heads[t]++;const a=R()*6.28;s.head={x:s.x,y:s.y,tx:s.x+Math.cos(a)*.62,ty:s.y+Math.sin(a)*.62,rot:0,spin:(R()<.5?-1:1)*(5+R()*4),t:0};
   for(let i=0;i<16;i++)parts.push({x:s.x+(R()-.5)*.3,y:s.y+(R()-.5)*.3,z:.5,vx:(R()-.5)*2.4,vy:(R()-.5)*2.4,vz:1+R()*1.4,life:.9,col:i%3?'#dd7a27':'#e8c23a'})}
@@ -590,10 +598,22 @@ function updRoyal(c,dt){c.stT+=dt;const K=ROYAL[c.kind];let tx=c.x,ty=c.y,tz=1,s
  case'lift':tz=1;if(c.stT>.7){const s=royalTarget(c);if(s){c.tgt=s;c.st='fly';c.stT=0}else{c.st='circle';c.stT=0}}break;
  case'circle':c.ang+=dt*.5;tx=sim.cx+Math.cos(c.ang)*6;ty=sim.cy+Math.sin(c.ang)*6;tz=1;
   if(c.stT>2){c.stT=0;const s=royalTarget(c);if(s){c.tgt=s;c.st='fly'}}break;
- case'fly':{const s=c.tgt;if(!s||!scs.includes(s)||!K.prey(s)){if(s)s.held=false;c.tgt=null;c.st='lift';c.stT=0;break}
+ case'fly':{const s=c.tgt;
+  if(s&&s.feast){const cp=crops[s.r][s.q];if(!cp||cp.hp<=0){c.tgt=null;c.st='lift';c.stT=0;break}
+   tx=s.x;ty=s.y;const d=Math.hypot(tx-c.x,ty-c.y);tz=d<.25?.12:Math.min(1,.12+d*.3);sp=d<1.5?Math.max(1.4,d*2.4):4.8;flap=d<1.2?1:.6;
+   if(d<.05&&Math.abs(c.z-.12)<.06){c.st='work';c.stT=0}break}
+  if(!s||!scs.includes(s)||!K.prey(s)){if(s)s.held=false;c.tgt=null;c.st='lift';c.stT=0;break}
   tx=s.x;ty=s.y;const d=Math.hypot(tx-c.x,ty-c.y);tz=d<.25?.48:Math.min(1,.48+d*.25);sp=d<1.5?Math.max(1.4,d*2.4):4.8;if(d<1.3)s.held=true;flap=d<1.2?1:.6;
   if(d<.05&&Math.abs(c.z-.48)<.06){c.st='work';c.stT=0;s.held=true}break}
- case'work':{const s=c.tgt;if(!s||!scs.includes(s)){c.st='lift';c.stT=0;break}
+ case'work':{const s=c.tgt;
+  if(s&&s.feast){const cp=crops[s.r][s.q];c.x=s.x;c.y=s.y;c.vx=c.vy=0;c.z=.12;flap=0;
+   c.peck=Math.max(0,Math.sin(c.stT*14));c.look=Math.sin(c.stT*2.3)*.4;
+   if(cp&&cp.hp>0){const was=cp.hp;cp.hp=Math.max(0,cp.hp-QFEAST*dt);
+    if(R()<dt*6)parts.push({x:s.x+(R()-.5)*.3,y:s.y+(R()-.5)*.3,z:.15,vx:(R()-.5)*1.2,vy:(R()-.5)*1.2,vz:.6+R()*.8,life:.6,col:CROPS[cp.t].color});
+    if(cp.hp<=0&&was>0&&sim.feast)sim.feast[s.team]++}
+   if(!cp||cp.hp<=0){c.tgt=null;c.st='lift';c.stT=0;c.peck=0;c.look=0;c.vx=Math.cos(c.h)*1.5;c.vy=Math.sin(c.h)*1.5}
+   break}
+  if(!s||!scs.includes(s)){c.st='lift';c.stT=0;break}
   c.x=s.x;c.y=s.y;c.vx=c.vy=0;c.z=.48;flap=0;
   /* the King wrenches at the pumpkin, the Queen picks at the panel */
   c.peck=Math.max(0,Math.sin(c.stT*(c.kind===4?9:16)));c.look=Math.sin(c.stT*3.1)*(c.kind===4?.9:.5);c.h+=Math.sin(c.stT*7)*dt*(c.kind===4?2.2:.8);
@@ -670,7 +690,7 @@ function pickScouts(){sim.scoutT=0;for(const c of crows.filter(c=>c.st==='circle
 
 function anyCrops(){return crops.some(row=>row.some(Boolean))}
 function startRaid(){if(raidOn())return;if(charting)endChart();
- claims={};sim.phase='arrive';sim.rt=0;sim.flees=0;sim.alarmF=[0,0,0,0];sim.spookF=[0,0,0,0];sim.quit=0;sim.full=0;sim.out={};sim.strikes=[0,0,0,0];sim.heads=[0,0,0,0];sim.wires=[0,0,0,0];scs.forEach(s=>s.scares=0);resetRoyalDamage();
+ claims={};sim.phase='arrive';sim.rt=0;sim.flees=0;sim.alarmF=[0,0,0,0];sim.spookF=[0,0,0,0];sim.quit=0;sim.full=0;sim.out={};sim.strikes=[0,0,0,0];sim.heads=[0,0,0,0];sim.wires=[0,0,0,0];sim.feast=[0,0,0,0];scs.forEach(s=>s.scares=0);resetRoyalDamage();
  hawks=[];game.teams.forEach((T,t)=>{for(let i=0;i<T.hawks;i++)hawks.push(mkHawk(t,i,T.hawks))});blasts=[];
  const v=teamValue();sim.startTeam=v.t;sim.grown={};for(const row of crops)for(const cp of row)if(cp)sim.grown[cp.t]=1;
  sim.flock=flockSize();spawnRaid();royals=royalKinds().map(mkRoyal)}
@@ -681,7 +701,7 @@ function endRound(){const v=teamValue(),Q={},price={};
  const rev=v.by.map(by=>Object.keys(CROPS).reduce((a,k)=>a+(by[k]||0)*price[k],0));
  const saved=v.t.map((n,t)=>sim.startTeam[t]?n/sim.startTeam[t]:0);
  game.teams.forEach((T,t)=>{T.last=rev[t];T.total+=rev[t]});
- game.rounds.push({round:game.round,pot:MARKET(),level:lvl().name,Q,price,rev,saved,by:v.by,strikes:sim.strikes.slice(),heads:(sim.heads||[0,0,0,0]).slice(),wires:(sim.wires||[0,0,0,0]).slice()});
+ game.rounds.push({round:game.round,pot:MARKET(),level:lvl().name,Q,price,rev,saved,by:v.by,strikes:sim.strikes.slice(),heads:(sim.heads||[0,0,0,0]).slice(),wires:(sim.wires||[0,0,0,0]).slice(),feast:(sim.feast||[0,0,0,0]).slice()});
  for(let i=0;i<5;i++)crows.push(mkCrow(W/2+(R()-.5)*14,-M-2-R()*3,'transit'));
  setMode('results')}
 function resultsCard(){const g=game.rounds[game.rounds.length-1],last=game.round>=ROUNDS;
@@ -699,6 +719,7 @@ function resultsCard(){const g=game.rounds[game.rounds.length-1],last=game.round
 function royalLine(g){const H=(g.heads||[]).reduce((a,b)=>a+b,0),Wr=(g.wires||[]).reduce((a,b)=>a+b,0),me=LIVE?LIVE.me:firstHuman(),bits=[],ofy=n=>me<0?'':` (${n} of yours)`;
  if(H)bits.push(`the King Crow took ${H} scarecrow head${H>1?'s':''}${ofy(g.heads[me])}`);
  if(Wr)bits.push(`the Queen Crow cut the wiring on ${Wr} robot${Wr>1?'s':''}${ofy(g.wires[me])}`);
+ const Fe=(g.feast||[]).reduce((a,b)=>a+b,0);if(Fe)bits.push(`the Queen Crow ate ${Fe} tile${Fe>1?'s':''} of crops on farms with no robots left${ofy(g.feast[me])}`);
  return bits.length?`<p>This round ${bits.join(', and ')}. Everything is mended before the next round.</p>`:''}
 /* the crop that paid the most per piece: in each round, and over the whole game (everything paid for it / every piece of it sold) */
 function bestCrops(){const per=game.rounds.map(g=>{let k=null;for(const c in g.price)if(g.Q[c]&&(!k||g.price[c]>g.price[k]))k=c;return k?{round:g.round,k,p:g.price[k],q:g.Q[k]}:{round:g.round,k:null}});

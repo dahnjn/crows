@@ -2797,7 +2797,7 @@ const LIVE=(()=>{
 const $=q=>document.querySelector(q);
 const cv=$('#cv'),ctx=cv.getContext('2d'),fx=$('#fx'),fctx=fx.getContext('2d');
 const tcv=document.createElement('canvas'),ccv=document.createElement('canvas');
-const N=8,GAP=1,W=2*N+GAP,M=1.2,BLOCKED=16,MAXOPEN=3,RAID_LEN=55,CS=.86,ROUNDS=5;
+const N=8,GAP=1,W=2*N+GAP,M=1.2,BLOCKED=8,MAXOPEN=3,RAID_LEN=55,CS=.86,ROUNDS=5;
 /* each crop's market grows every round: $100 in round 1 up to $500 in round 5 */
 const MARKET=()=>100*Math.min(ROUNDS,game.round);
 const FO=[[0,0],[0,N+GAP],[N+GAP,0],[N+GAP,N+GAP]];

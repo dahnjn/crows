@@ -98,7 +98,7 @@ function bestCrops(){const per=game.rounds.map(g=>{let k=null;for(const c in g.p
 function cropsCard(){const B=bestCrops();if(!B.all)return'';const nm=k=>`<span class="nm">${cropIcon(k)}${CROPS[k].name}</span>`;
  return`<div class="mvc"><div class="lbh"><span>Most valuable crop</span></div>
  <div class="mvtop">${cropIcon(B.all.k)}<div><b>${CROPS[B.all.k].name}</b><span>$${B.all.p.toFixed(2)} a piece across all ${game.rounds.length} rounds</span></div></div>
- <table><tr><th>Round</th><th>Most valuable</th><th>Price each</th></tr>${B.per.map(r=>`<tr><td class="rn">${RANKN[r.round-1]}</td><td>${r.k?nm(r.k):'Nothing harvested'}</td><td>${r.k?'$'+r.p.toFixed(2):''}</td></tr>`).join('')}</table></div>`}
+ <table><tr><th>Round</th><th>Most valuable</th><th>Price each</th></tr>${B.per.map(r=>`<tr><td class="rn">${r.round}</td><td>${r.k?nm(r.k):'Nothing harvested'}</td><td>${r.k?'$'+r.p.toFixed(2):''}</td></tr>`).join('')}</table></div>`}
 function finalCard(){const order=standOrder();
  const head=game.rounds.map(g=>`<th>R${g.round}</th>`).join('');
  const rows=order.map(t=>{const r=rankOf(t);return`<tr class="${r>=0?'r'+(r+1):''}"><td class="rk">${r<0?'':ORD[r]}</td><td><span class="nm farm"><i style="background:${TEAMC[t]}"></i>${esc(game.teams[t].name)}</span></td>${game.rounds.map(g=>`<td>${money(g.rev[t])}</td>`).join('')}<td class="tot">${money(game.teams[t].total)}</td></tr>`}).join('');

@@ -79,12 +79,12 @@ function resultsCard(){const g=game.rounds[game.rounds.length-1],last=game.round
  const mk=crops_.map(k=>`<tr><td><span class="nm">${cropIcon(k)}${CROPS[k].name}</span></td><td>${g.Q[k]}</td><td>${g.Q[k]?'$'+g.price[k].toFixed(2):'none left'}</td></tr>`).join('');
  const best=Math.max(...g.rev);
  const prev=t=>game.teams[t].total-g.rev[t],fin=standOrder(),before=[0,1,2,3].sort((a,b)=>prev(b)-prev(a)||a-b);
- const tm=before.map((t,i)=>{const T=game.teams[t],r=rankOf(t);return`<tr data-t="${t}" data-o="${fin.indexOf(t)}" data-rk="${r>=0?RANKN[r]:''}" data-cls="${r>=0?'r'+(r+1):''}"><td><span class="nm farm"><span class="rk"></span><i style="background:${TEAMC[t]}"></i>${esc(T.name)}</span></td><td data-n="${g.saved[t]*100}" data-f="pct" data-d="${i*120}">${Math.round(g.saved[t]*100)}%</td><td class="${g.rev[t]===best&&best>0?'win':''}" data-n="${g.rev[t]}" data-d="${400+i*160}">${money(g.rev[t])}</td><td class="tot" data-n="${T.total}" data-from="${prev(t)}" data-d="${1500+i*160}">${money(T.total)}</td></tr>`}).join('');
+ const tm=before.map((t,i)=>{const T=game.teams[t],r=rankOf(t);return`<tr data-t="${t}" data-o="${fin.indexOf(t)}" data-rk="${r>=0?ORD[r]:''}" data-cls="${r>=0?'r'+(r+1):''}"><td class="rk"></td><td><span class="nm farm"><i style="background:${TEAMC[t]}"></i>${esc(T.name)}</span></td><td data-n="${g.saved[t]*100}" data-f="pct" data-d="${i*120}">${Math.round(g.saved[t]*100)}%</td><td class="${g.rev[t]===best&&best>0?'win':''}" data-n="${g.rev[t]}" data-d="${400+i*160}">${money(g.rev[t])}</td><td class="tot" data-n="${T.total}" data-from="${prev(t)}" data-d="${1500+i*160}">${money(T.total)}</td></tr>`}).join('');
  return`<div class="card"><div><h3>Round ${g.round} of ${ROUNDS}</h3><h2>${esc(g.level)}: the market</h2></div>
  <p>Each crop's market pays out ${money(g.pot)} this round, split over every piece harvested on all four farms. Fewer pieces means a higher price.</p>
  ${royalLine(g)}
  <table><tr><th>Crop</th><th>Harvested</th><th>Price each</th></tr>${mk||'<tr><td colspan="3">Nothing was grown.</td></tr>'}</table>
- <table class="lbt"><tr><th>Team</th><th>Saved</th><th>This round</th><th>Total</th></tr>${tm}</table>
+ <table class="lbt"><tr><th>Rank</th><th>Team</th><th>Saved</th><th>This round</th><th>Total</th></tr>${tm}</table>
  ${LIVE&&!LIVE.host?LIVE.waitLine():`<div class="acts"><button class="txt ok" data-act="${last?'final':'nextround'}">${last?'Final standings':'Next round'} <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"/></svg></button></div>`}</div>`}
 function royalLine(g){const H=(g.heads||[]).reduce((a,b)=>a+b,0),Wr=(g.wires||[]).reduce((a,b)=>a+b,0),me=LIVE?LIVE.me:firstHuman(),bits=[],ofy=n=>me<0?'':` (${n} of yours)`;
  if(H)bits.push(`the King Crow took ${H} scarecrow head${H>1?'s':''}${ofy(g.heads[me])}`);
@@ -101,10 +101,10 @@ function cropsCard(){const B=bestCrops();if(!B.all)return'';const nm=k=>`<span c
  <table><tr><th>Round</th><th>Most valuable</th><th>Price each</th></tr>${B.per.map(r=>`<tr><td class="rn">${RANKN[r.round-1]}</td><td>${r.k?nm(r.k):'Nothing harvested'}</td><td>${r.k?'$'+r.p.toFixed(2):''}</td></tr>`).join('')}</table></div>`}
 function finalCard(){const order=standOrder();
  const head=game.rounds.map(g=>`<th>R${g.round}</th>`).join('');
- const rows=order.map(t=>{const r=rankOf(t);return`<tr class="${r>=0?'r'+(r+1):''}"><td><span class="nm farm"><span class="rk">${r<0?'':RANKN[r]}</span><i style="background:${TEAMC[t]}"></i>${esc(game.teams[t].name)}</span></td>${game.rounds.map(g=>`<td>${money(g.rev[t])}</td>`).join('')}<td class="tot">${money(game.teams[t].total)}</td></tr>`}).join('');
+ const rows=order.map(t=>{const r=rankOf(t);return`<tr class="${r>=0?'r'+(r+1):''}"><td class="rk">${r<0?'':ORD[r]}</td><td><span class="nm farm"><i style="background:${TEAMC[t]}"></i>${esc(game.teams[t].name)}</span></td>${game.rounds.map(g=>`<td>${money(g.rev[t])}</td>`).join('')}<td class="tot">${money(game.teams[t].total)}</td></tr>`}).join('');
  const w=game.teams[order[0]];
  return`<div class="card final"><div><h3>Final standings</h3><h2 class="crown"><span class="farm">${esc(w.name)}</span> wins with <span class="amt">${money(w.total)}</span></h2></div>
- <table class="lbt"><tr><th>Team</th>${head}<th>Total</th></tr>${rows}</table>
+ <table class="lbt"><tr><th>Rank</th><th>Team</th>${head}<th>Total</th></tr>${rows}</table>
  ${cropsCard()}
  ${LIVE&&!LIVE.host?'':`<div class="acts"><button class="txt ok" data-act="newgame">New game</button></div>`}</div>`}
 function lobbyCard(){if(LIVE)return LIVE.lobbyCard();

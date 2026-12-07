@@ -184,7 +184,6 @@ const LIVE=(()=>{
  function teamRail(){const m=game.mode,T=game.teams[L.me];let h='';
   if(m!=='lobby')h+=secRound();
   if(m==='setup')h+=`<section class="turn" style="--tc:${TEAMC[L.me]}"><div class="tname"><i></i><span>${esc(T.name)}</span></div><div class="clock" id="clock"></div>
-   <div class="hint">Plant and protect your farm. The crows come when time runs out or every team is ready.</div>
    <button class="play${myReady?' rdy':''}" data-act="ready">${myReady?'Ready. Tap to keep planning':`We're ready${ICON.next}`}</button></section>${secTools(T)}`;
   if(m==='ready'||m==='countdown')h+=`<section><div class="hint">Every farm is planted. Watch for the crows.</div></section>`;
   if(m==='lobby'||m==='setup')h+=`<section><div class="head">Teams</div><div class="stand tst">${teamRows()}</div></section>`;

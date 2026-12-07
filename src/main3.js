@@ -10,7 +10,7 @@ function renderCrops(){const x=ccv.getContext('2d');
 
 function draw(){const x=ctx;x.setTransform(1,0,0,1,0,0);x.clearRect(0,0,cv.width,cv.height);
  if(camMoving){const wv=camFor(-1),k=S/(SZ/wv.w);x.setTransform(k,0,0,k,(wv.x-cam.x)*S*DPR,(wv.y-cam.y)*S*DPR);x.drawImage(terrFor(wv),0,0)}else x.drawImage(terrFor(cam),0,0);
- tf(x);for(const s of scs)drawFootprint(x,s);
+ tf(x);drawKoi(x);for(const s of scs)drawFootprint(x,s);
  if(camMoving){const r0=Math.max(0,Math.floor(cam.y)),c0=Math.max(0,Math.floor(cam.x)),r1=Math.min(W,Math.ceil(cam.y+cam.w)),c1=Math.min(W,Math.ceil(cam.x+cam.w));for(let r=r0;r<r1;r++)for(let c=c0;c<c1;c++){const cp=crops[r][c];if(cp)drawCrop(x,r,c,cp)}}
  else{renderCrops();x.setTransform(1,0,0,1,0,0);x.drawImage(ccv,0,0);tf(x)}
  for(const h of hens)drawHen(x,h,true);
@@ -138,9 +138,8 @@ function railHTML(){if(LIVE)return LIVE.railHTML();const m=game.mode,L=lvl(),T=g
  if(m!=='lobby')h+=secRound();
  if(m==='setup'){
   h+=`<section class="turn" style="--tc:${TEAMC[game.team]}"><div class="tname"><i></i><span>${esc(T.name)}</span></div>
-  <div class="hint">Plant and protect your farm. Your three rivals plant once you're ready.</div>
   <button class="play" data-act="next">I'm ready${ICON.next}</button></section>`;h+=secTools(T)}
- if(m==='ready'||m==='countdown')h+=`<section><div class="hint">Your rivals have planted. Look over their farms, then release the crows.</div><button class="play" id="go" data-act="release"${m==='countdown'?' disabled':''}>${ICON.play}Release crows</button></section>`;
+ if(m==='ready'||m==='countdown')h+=`<section><button class="play" id="go" data-act="release"${m==='countdown'?' disabled':''}>${ICON.play}Release crows</button></section>`;
  if(m==='raid'){const n=SPEEDS.indexOf(sim.speed)+1;h+=`<section><div class="group"><button data-act="speed" title="Speed"><svg viewBox="0 0 24 24" fill="currentColor">${[0,1,2].map(i=>`<path d="M${4+i*6} 7l6 5-6 5z" opacity="${i<n?1:.18}"/>`).join('')}</svg><span class="cap">Speed ${sim.speed}×</span></button></div></section>`}
  h+=secStand(m)+secKey(m);
  return h}
@@ -149,19 +148,18 @@ function secTools(T){return`  <section><div class="head">Plant</div><div class="
   <section><div class="head">Protect</div><div class="group">${Object.entries(SC).map(([k,D])=>`<button class="sc" data-act="sc" data-k="${k}" aria-label="${D.name}" title="${D.name}"${pr(tool.kind==='sc'&&tool.v===k)}>${scIcon(k)}<span class="cap">${D.short}</span></button>`).join('')}</div>
   <div class="group"><button data-act="erase" title="Clear a tile"${pr(tool.kind==='erase')}>${ICON.erase}<span class="cap">Erase</span></button><button data-act="fear" title="Show where scarecrows reach"${pr(showFear)}>${ICON.fear}<span class="cap">Scare zones</span></button></div>${showFear?`<div class="fearkey"><span><i style="background:rgba(40,34,28,.38)"></i>Open</span><span><i style="background:rgba(240,190,60,.75)"></i>Light</span><span><i style="background:rgba(232,120,40,.8)"></i>Strong</span><span><i style="background:rgba(196,48,40,.85)"></i>Overlap</span></div>`:''}</section>
   <section><div class="head">Robot hawks</div>
-   <div class="stepper"><button data-act="hminus" aria-label="One fewer hawk"${T.hawks<=0?' disabled':''}>−</button><div class="hawkct">${hawkIcon(30)}<span>${T.hawks}</span></div><button data-act="hplus" aria-label="One more hawk"${T.hawks>=12?' disabled':''}>+</button></div>
-   <div class="hint">Each strike clears birds off a wide patch, but wipes out the tile it hits and badly damages the eight around it. One to three is usually plenty.</div></section>
+   <div class="stepper"><button data-act="hminus" aria-label="One fewer hawk"${T.hawks<=0?' disabled':''}>−</button><div class="hawkct">${hawkIcon(30)}<span>${T.hawks}</span></div><button data-act="hplus" aria-label="One more hawk"${T.hawks>=12?' disabled':''}>+</button></div></section>
   <section><div class="head">Your farm</div><div class="group"><button data-act="sample" title="Load a sample farm">${ICON.sample}<span class="cap">Sample</span></button><button data-act="clear" title="Clear your farm">${ICON.clear}<span class="cap">Clear</span></button></div></section>`}
 function secStand(m){if(m==='lobby')return'';const live=m==='raid'||m==='countdown';
- return `<div class="sep"></div><section><div class="head lbh"><span>Leaderboard</span></div>${live?'<div class="lbsub">Harvest left this raid</div>':''}<div class="stand" id="stand">${standHTML()}</div></section>`}
+ return `<div class="sep"></div><section><div class="head lbh"><span>Leaderboard</span></div><div class="lbcols"><span>Rank</span><span></span></div><div class="stand" id="stand">${standHTML()}</div></section>`}
 /* teams by total money, best first; equal totals share a rank, and nobody is ranked before any money is in */
-const RANKN=['I','II','III','IV','V'];
+const RANKN=['I','II','III','IV','V'],ORD=['1st','2nd','3rd','4th','5th'];
 function standOrder(){return[0,1,2,3].sort((a,b)=>game.teams[b].total-game.teams[a].total||a-b)}
 function rankOf(t){const v=game.teams[t].total;return Math.max(...game.teams.map(T=>T.total))>0?game.teams.filter(T=>T.total>v).length:-1}
 function secKey(m){return`<div class="sep"></div><section>${m==='lobby'?'':`<div class="head">${m==='raid'||m==='results'?'This wave':'Next wave'}</div>`}<div class="key">${(()=>{const mix=waveMix();return[1,2,3].map(k=>`<div${m!=='lobby'&&!mix[k]?' class="none"':''}><canvas data-kind="${k}" width="168" height="120"></canvas><div><b>${CK[k].name}</b>${m!=='lobby'?`<span class="ct">${mix[k]?mix[k]:'none'}</span>`:''}</div></div>`).join('')+[4,5].map(k=>{const on=game.round>=ROYAL[k].from;
   return`<div class="royal${m!=='lobby'&&!on?' none':''}"><canvas data-kind="${k}" width="168" height="120"></canvas><div><b>${CK[k].name}</b>${m!=='lobby'&&on?'<span class="ct">1</span>':`<span class="ct when">From round ${ROYAL[k].from}</span>`}</div></div>`}).join('')})()}</div></section>`}
 function standHTML(){const live=game.mode==='raid'&&sim.startTeam;let v=null;if(live)v=teamValue();
- return standOrder().map(t=>{const T=game.teams[t],r=rankOf(t),rk=`<span class="rk">${r<0?'':RANKN[r]}</span>`,cls=`lb${r>=0?' r'+(r+1):''}`;
+ return standOrder().map(t=>{const T=game.teams[t],r=rankOf(t),rk=`<span class="rk">${r<0?'':ORD[r]}</span>`,cls=`lb${r>=0?' r'+(r+1):''}`;
   if(live){const p=sim.startTeam[t]?v.t[t]/sim.startTeam[t]:0;return`<div class="${cls}">${rk}<i style="background:${TEAMC[t]}"></i><span class="farm">${esc(T.name)}</span><b>${Math.round(p*100)}%</b><div class="tr"><u style="width:${p*100}%;background:${TEAMC[t]}"></u></div></div>`}
   return`<div class="${cls}">${rk}<i style="background:${TEAMC[t]}"></i><span class="farm">${esc(T.name)}</span><b>${money(T.total)}</b></div>`}).join('')}
 function renderRail(){const el=$('#rail');el.innerHTML=railHTML();el.querySelectorAll('svg').forEach(s=>s.setAttribute('aria-hidden','true'));el.querySelectorAll('canvas[data-kind]').forEach(c=>drawCrowIcon(c,+c.dataset.kind));updLive()}

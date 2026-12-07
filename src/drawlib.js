@@ -205,3 +205,26 @@ function drawView(x,s){if(s.size==='R'||s.headless||s.look==null)return;const D=
  x.fillStyle=g;x.beginPath();x.moveTo(s.x,s.y);x.arc(s.x,s.y,D.r,a-w,a+w);x.closePath();x.fill();
  x.strokeStyle='rgba(255,236,180,.8)';x.lineWidth=1.8/S;x.beginPath();x.moveTo(s.x+Math.cos(a-w)*.3,s.y+Math.sin(a-w)*.3);x.lineTo(s.x+Math.cos(a-w)*D.r*.85,s.y+Math.sin(a-w)*D.r*.85);
  x.moveTo(s.x+Math.cos(a+w)*.3,s.y+Math.sin(a+w)*.3);x.lineTo(s.x+Math.cos(a+w)*D.r*.85,s.y+Math.sin(a+w)*D.r*.85);x.stroke()}
+
+/* koi: two or three in every pond, circling slowly just under the surface */
+const KOI=[['#f4efe4','#d8442c'],['#f08a2a','#f6c46b'],['#f6f1e6','#1d1d1b'],['#e8622b','#f4efe4']];
+let koiT=0,koiLast=0;
+function drawKoi(x){if(!plot)return;const now=performance.now()/1000;koiT+=Math.min(.05,Math.max(0,now-(koiLast||now)));koiLast=now;
+ for(let r=0;r<W;r++)for(let c=0;c<W;c++){if(plot.g[r][c]!=='pond')continue;const n=2+(hr(r,c,301)>.5),cx=c+.5,cy=r+.5;
+  x.save();x.beginPath();x.ellipse(cx,cy,.4,.38,0,0,7);x.clip();
+  for(let k=0;k<n;k++){const dir=hr(r,c,310+k)<.5?1:-1,sp=(.32+hr(r,c,320+k)*.22)*dir,ph=hr(r,c,330+k)*6.28,ra=.13+hr(r,c,340+k)*.12,rb=ra*(.7+hr(r,c,350+k)*.3);
+   const a=koiT*sp+ph,wob=Math.sin(koiT*1.3+ph)*.03,fx=cx+Math.cos(a)*(ra+wob),fy=cy+Math.sin(a)*(rb+wob),h=Math.atan2(Math.cos(a)*rb*dir,-Math.sin(a)*ra*dir);
+   const col=KOI[(hr(r,c,360+k)*KOI.length|0)%KOI.length],L=.17,B=.045,sw=Math.sin(koiT*7+ph);
+   x.save();x.translate(fx,fy);x.rotate(h);x.globalAlpha=.88;
+   /* shadow on the pond floor */
+   x.fillStyle='rgba(20,60,72,.18)';x.beginPath();x.ellipse(-.01,.025,L*.5,B*.8,0,0,7);x.fill();
+   /* tail */
+   x.fillStyle=col[0];x.beginPath();x.moveTo(-L*.42,0);x.lineTo(-L*.68,-B*.9+sw*.02);x.quadraticCurveTo(-L*.6,sw*.02,-L*.68,B*.9+sw*.02);x.closePath();x.fill();
+   /* body */
+   x.beginPath();x.moveTo(L*.5,0);x.bezierCurveTo(L*.45,-B,-L*.15,-B*1.05,-L*.45,-B*.18);x.lineTo(-L*.45,B*.18);x.bezierCurveTo(-L*.15,B*1.05,L*.45,B,L*.5,0);x.fill();
+   /* fins */
+   x.beginPath();x.ellipse(L*.12,-B*.95,L*.09,B*.35,-.6+sw*.15,0,7);x.ellipse(L*.12,B*.95,L*.09,B*.35,.6-sw*.15,0,7);x.fill();
+   /* markings */
+   x.fillStyle=col[1];x.beginPath();x.ellipse(L*.18,-B*.15,L*.13,B*.5,.3,0,7);x.fill();x.beginPath();x.ellipse(-L*.18,B*.12,L*.1,B*.45,-.2,0,7);x.fill();
+   x.restore()}
+  x.restore()}}

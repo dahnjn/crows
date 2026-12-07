@@ -177,6 +177,12 @@ button svg{width:30px;height:30px;display:block}
 .card .lbt tr.ranked .rk{animation:rkpop .45s ease-out}
 @keyframes rkpop{0%{transform:scale(.3);opacity:0}70%{transform:scale(1.25);opacity:1}100%{transform:scale(1)}}
 @media (prefers-reduced-motion:reduce){.card .lbt tr{transition:none!important}.card .lbt tr.ranked .rk{animation:none}}
+
+/* ranks: 1st to 4th in the plain number font, under a Rank heading */
+.rk{font:700 12px/1 system-ui,-apple-system,"Segoe UI",sans-serif;letter-spacing:0;text-align:left}
+.stand>div.lb{grid-template-columns:30px 10px minmax(0,1fr) auto}
+.lbcols{display:grid;grid-template-columns:30px 10px minmax(0,1fr) auto;gap:6px;padding:0 9px 0 6px;font-size:10.5px;font-weight:600;color:var(--mute);letter-spacing:.04em;text-transform:uppercase}
+.card .lbt td.rk{width:34px;white-space:nowrap}
 </style>
 
 <div class="app">

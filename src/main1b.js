@@ -5,7 +5,7 @@ let sim={phase:'idle',t:0,rt:0,cx:W/2,cy:W/2,speed:1,scoutT:0,flees:0,alarmF:[0,
 const TEAMNAMES=['Your Farm',"Zuckerman's Farm",'Manor Farm','Cold Comfort Farm'];
 const defTeams=()=>TEAMNAMES.map(name=>({name,hawks:0,total:0,last:0}));
 let game={mode:'lobby',round:1,team:0,cpu:[false,true,true,true],setupSecs:0,left:0,paused:false,cd:0,sound:true,teams:defTeams(),rounds:[]};
-let scAxis=0,tool={kind:'crop',v:'corn'},hover=null,showFear=false,cropAll=true,dirtyT=new Set(),painting=false,lastPaint=null;
+let mkI=0,mkList=[],mkTimer=0,scAxis=0,tool={kind:'crop',v:'corn'},hover=null,showFear=false,cropAll=true,dirtyT=new Set(),painting=false,lastPaint=null;
 let S=30,DPR=1,SZ=600,cam={x:-M,y:-M,w:W+2*M},camT={...cam},camMoving=true;
 const lvl=()=>LEVELS[Math.min(ROUNDS,game.round)-1];
 const blank=()=>Array.from({length:W},()=>Array(W).fill(null));
@@ -106,6 +106,22 @@ function turnSC(s,r,c){const ax=1-s.axis,free=([u,v])=>usable(u,v)&&farmOf(u,v)=
   for(const[u,v]of s.cells)own[u][v]=null;s.cells=q;s.axis=ax;claim(s,q);
   s.x=(q[0][1]+q[1][1])/2+.5;s.y=(q[0][0]+q[1][0])/2+.5;scAxis=ax;return changed()}
  return nope(r,c)}
+let carry=null;
+function pieceTiles(s){const L=[];for(const p of s.cells.concat(s.route||[]))if(!L.some(q=>q[0]===p[0]&&q[1]===p[1]))L.push(p);return L}
+function carryStart(r,c){if(charting||!canEdit()||tool.kind==='erase'||!inb(r,c)||farmOf(r,c)!==game.team)return false;
+ const s=scs.find(x=>x.id===own[r][c]);if(!s||s.team!==game.team)return false;const P=s.route;
+ if(s.size==='R'&&P&&P.length>=2){const e=P[P.length-1];if(e[0]===r&&e[1]===c){carry={edit:true,id:s.id,loop:s.loop,len:P.length,lr:r,lc:c};s.loop=false;charting=s.id;$('#chart').hidden=false;return true}}
+ carry={id:s.id,r0:r,c0:c,lr:r,lc:c,dr:0,dc:0,ok:true};return true}
+function carryMove(r,c){if(!carry||carry.edit)return;const s=scs.find(x=>x.id===carry.id);if(!s){carry=null;return}
+ carry.lr=r;carry.lc=c;carry.dr=r-carry.r0;carry.dc=c-carry.c0;
+ carry.ok=pieceTiles(s).every(([u,v])=>{u+=carry.dr;v+=carry.dc;return usable(u,v)&&farmOf(u,v)===s.team&&(!own[u][v]||own[u][v]===s.id)})}
+function carryEnd(){const k=carry;carry=null;if(!k)return;const s=scs.find(x=>x.id===k.id);
+ if(k.edit){if(s&&!s.loop&&k.loop&&s.route.length===k.len)s.loop=true;if(charting===k.id)endChart();return}
+ if(!k.dr&&!k.dc)return place(k.r0,k.c0,false);
+ if(!s||!k.ok)return nope(k.lr,k.lc);
+ for(const[u,v]of pieceTiles(s))own[u][v]=null;
+ const sh=([u,v])=>[u+k.dr,v+k.dc];s.cells=s.cells.map(sh);if(s.route)s.route=s.route.map(sh);
+ claim(s,pieceTiles(s));s.x+=k.dc;s.y+=k.dr;s.u=0;s.dir=1;changed()}
 function endChart(){const s=scs.find(x=>x.id===charting);charting=null;$('#chart').hidden=true;if(s){s.u=0;s.dir=1}changed()}
 function changed(){regroupHens();renderRail();if(LIVE)LIVE.changed()}
 

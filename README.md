@@ -18,7 +18,8 @@ Once the repo is on GitHub Pages, anyone with the link can run their own game.
 4. **Planning:** press **Start game**. Every team plans at once while the clock runs, 3 minutes by default (1, 2, 3 or 5 minutes, or no clock). Planning ends when time runs out, when every team presses **We're ready**, or when you press **End planning**.
 5. **Raid:** once you press **Release crows**, the countdown and the raid play on the big screen and on every team's device.
 6. **Raid map:** after each raid, every screen shows where birds ate (red) and where they were scared off (blue). The gamemaster presses **See the scores**.
-7. **Market:** results show on every screen. The gamemaster starts the next round.
+7. **Market:** a pop-up bounces through each crop in turn, cheapest first: the round's pot, how many pieces were harvested, the price each, and how much of it every farm had. The gamemaster presses **See the scores** again to move on.
+8. **Scores:** results show on every screen. The gamemaster starts the next round.
 
 Good to know:
 - **No accounts:** the screens connect straight to each other. The free PeerJS service only introduces them.
@@ -32,7 +33,7 @@ Good to know:
 1. **Setup:** you plant and protect your farm with no clock, then press **I'm ready**. The three computer farms plant once you're ready, so you can look them over before the raid.
    - **Crops:** corn, berries, apples, pears and peanuts.
    - **Chickens:** paint coop tiles. Every 3 touching coop tiles hold one chicken, which lays an egg on each of its tiles.
-   - **Protection:** small, medium and large scarecrows, and robots that walk a route you chart by dragging or tapping across tiles. A medium scarecrow can stand sideways or upright: pick one under **Protect** (or press R), and tap a placed one to turn it. Each scarecrow's pumpkin head swivels to watch the nearest crow on the crops, and it only scares birds inside its cone of vision, so birds behind it are safe until the head comes round. Heads turn slowly, small ones fastest and large ones slowest. Robots sense all the way round. The **Scare zones** button colours every tile a scarecrow can turn to see, from open to overlap. A single scarecrow is weak and gets weaker every round, while overlapping scarecrows protect far more, and more so every round. By rounds 4 and 5, overlap is essential.
+   - **Protection:** small, medium and large scarecrows, and robots that walk a route you chart by dragging or tapping across tiles. A medium scarecrow can stand sideways or upright: pick one under **Protect** (or press R), and tap a placed one to turn it. Drag any placed scarecrow or robot to move it, and drag the round handle at the end of a robot's walk to add or cut tiles. Each scarecrow's pumpkin head swivels to watch the nearest crow on the crops, and it only scares birds inside its cone of vision, so birds behind it are safe until the head comes round. Heads turn slowly, small ones fastest and large ones slowest. Robots sense all the way round. The **Scare zones** button colours every tile a scarecrow can turn to see, from open to overlap. A single scarecrow is weak and gets weaker every round, while overlapping scarecrows protect far more, and more so every round. By rounds 4 and 5, overlap is essential.
    - **Robot hawks:** each farm can add hawks that guard only its own farm. Each strike clears birds off a wide patch, but wipes out the tile it hits and badly damages the eight around it, so piling on hawks costs you crops.
    - **Rivals:** Zuckerman's Farm plants a bit of everything with a robot on patrol. Manor Farm chases whatever crop paid best last round. Cold Comfort Farm grows fewer crops behind heavy, overlapping protection.
 2. **Countdown:** a vintage film-leader countdown from 3 to 1.

@@ -25,6 +25,12 @@ function draw(){const x=ctx;x.setTransform(1,0,0,1,0,0);x.clearRect(0,0,cv.width
   x.save();x.lineWidth=2.4/S;x.setLineDash([.16,.1]);
   for(const s of scs){if(s.team!==T)continue;x.strokeStyle=s.size==='R'?'rgba(47,159,176,.95)':'rgba(255,248,232,.95)';x.beginPath();x.arc(s.x,s.y,SC[s.size].r,0,7);x.stroke()}
   x.restore()}
+ if(ed&&!charting)for(const s of scs)if(s.team===T&&s.size==='R'&&s.route&&s.route.length>=2){const[u,v]=s.route[s.route.length-1];
+  x.beginPath();x.arc(v+.5,u+.5,.13,0,7);x.fillStyle='rgba(255,255,255,.92)';x.fill();x.lineWidth=3/S;x.strokeStyle='#2f9fb0';x.stroke();x.beginPath();x.arc(v+.5,u+.5,.05,0,7);x.fillStyle='#2f9fb0';x.fill()}
+ if(carry&&!carry.edit&&(carry.dr||carry.dc)){const s=scs.find(q=>q.id===carry.id);if(s){x.save();x.setLineDash([.12,.08]);x.lineWidth=2.6/S;
+  x.strokeStyle=carry.ok?'rgba(29,29,27,.75)':'rgba(196,48,40,.9)';x.fillStyle=carry.ok?'rgba(255,248,232,.38)':'rgba(217,84,59,.25)';
+  for(const[u,v]of pieceTiles(s)){rr(x,v+carry.dc+.06,u+carry.dr+.06,.88,.88,.14);x.fill();x.stroke()}
+  x.setLineDash([]);x.globalAlpha=.85;x.translate(carry.dc,carry.dr);drawSC(x,s);x.restore()}}
  if(hover&&ed&&farmOf(hover.r,hover.c)===T&&!flash){x.lineWidth=2/S;x.strokeStyle='rgba(59,50,41,.55)';rr(x,hover.c+.06,hover.r+.06,.88,.88,.12);x.stroke();
   if(usable(hover.r,hover.c)&&tool.kind==='sc'&&!charting&&!(tool.v==='M'&&own[hover.r][hover.c])){const q=scCells(tool.v,hover.r,hover.c,T);
    if(q){x.save();x.setLineDash([.12,.08]);x.lineWidth=2.4/S;x.strokeStyle='rgba(29,29,27,.7)';x.fillStyle='rgba(255,248,232,.28)';let a=1e9,b=1e9,e=-1,f=-1;for(const[u,v]of q){a=Math.min(a,u);b=Math.min(b,v);e=Math.max(e,u);f=Math.max(f,v)}rr(x,b+.05,a+.05,f-b+.9,e-a+.9,.16);x.fill();x.stroke();x.restore()}}
@@ -52,7 +58,7 @@ function draw(){const x=ctx;x.setTransform(1,0,0,1,0,0);x.clearRect(0,0,cv.width
 /* team names sit in the margins, drawn in screen space so they stay crisp */
 function drawLabels(x){if(cam.w<W)return;x.setTransform(DPR,0,0,DPR,0,0);const fs=Math.max(10,Math.min(14,S*.42));
  x.font=FARMFONT.replace(' ',` ${Math.round(fs*1.15)}px `);x.textBaseline='middle';
- let pct=null;if(raidOn()||game.mode==='results'||game.mode==='map'){const v=teamValue();pct=v.t.map((n,t)=>sim.startTeam&&sim.startTeam[t]?Math.round(n/sim.startTeam[t]*100):null)}
+ let pct=null;if(raidOn()||game.mode==='results'||game.mode==='map'||game.mode==='market'){const v=teamValue();pct=v.t.map((n,t)=>sim.startTeam&&sim.startTeam[t]?Math.round(n/sim.startTeam[t]*100):null)}
  for(let t=0;t<4;t++){const[r0,c0]=FO[t],wx=c0+N/2,wy=t<2?-M/2:W+M/2,sx=(wx-cam.x)*S,sy=(wy-cam.y)*S;
   const name=game.teams[t].name,extra=pct&&pct[t]!=null?'  '+pct[t]+'%':'',tw=x.measureText(name+extra).width,x0=sx-(tw+fs)/2;
   x.fillStyle=TEAMC[t];x.beginPath();x.arc(x0+fs*.3,sy,fs*.3,0,7);x.fill();
@@ -90,7 +96,8 @@ function drawLeader(t){const x=fctx,w=fx.width,h=fx.height;x.setTransform(1,0,0,
 function setMode(m){game.mode=m;hover=null;if(m==='map')mapT=performance.now();
  if(m==='setup'){game.left=game.setupSecs;game.paused=false;tool={kind:'crop',v:'corn'};setCam(LIVE&&LIVE.host?-1:game.team)}
  else setCam(-1);
- $('#report').hidden=!['lobby','results','final'].includes(m);
+ $('#report').hidden=!['lobby','results','final','market'].includes(m);
+ clearTimeout(mkTimer);if(m==='market'){mkList=mkOrder();mkI=0;mkShow()}
  if(m==='lobby')$('#report').innerHTML=lobbyCard();
  if(m==='results'){$('#report').innerHTML=resultsCard();tally($('#report'))}
  if(m==='final')$('#report').innerHTML=finalCard();
@@ -121,7 +128,9 @@ function act(a,el){
  case'speed':sim.speed=SPEEDS[(SPEEDS.indexOf(sim.speed)+1)%3];renderRail();break;
  case'nextround':game.round++;game.team=firstHuman();replantAll();sim.startTeam=null;setMode('setup');break;
  case'final':setMode('final');break;
- case'scores':if(game.mode==='map')setMode('results');break;
+ case'scores':if(game.mode==='map')setMode(mkOrder().length?'market':'results');else if(game.mode==='market')setMode('results');break;
+ case'mknext':if(game.mode==='market'&&mkI<mkList.length-1){mkI++;mkShow()}break;
+ case'mkprev':if(game.mode==='market'&&mkI>0){mkI--;mkShow()}break;
  case'newgame':game.teams.forEach(T=>{T.total=0;T.last=0;T.hawks=0});game.rounds=[];game.round=1;sim.startTeam=null;replantAll();setMode('lobby');break;
  default:if(LIVE)LIVE.act(a,el);
  }
@@ -146,8 +155,9 @@ function railHTML(){if(LIVE)return LIVE.railHTML();const m=game.mode,L=lvl(),T=g
   <button class="play" data-act="next">I'm ready${ICON.next}</button></section>`;h+=secTools(T)}
  if(m==='ready'||m==='countdown')h+=`<section><button class="play" id="go" data-act="release"${m==='countdown'?' disabled':''}>${ICON.play}Release crows</button></section>`;
  if(m==='map')h+=secMap(true);
+ if(m==='market')h+=secMkt(true);
  if(m==='raid'){const n=SPEEDS.indexOf(sim.speed)+1;h+=`<section><div class="group"><button data-act="speed" title="Speed"><svg viewBox="0 0 24 24" fill="currentColor">${[0,1,2].map(i=>`<path d="M${4+i*6} 7l6 5-6 5z" opacity="${i<n?1:.18}"/>`).join('')}</svg><span class="cap">Speed ${sim.speed}×</span></button></div></section>`}
- h+=(m==='map'?'':secStand(m))+secKey(m);
+ h+=(m==='map'||m==='market'?'':secStand(m))+secKey(m);
  return h}
 function secRound(){const L=lvl();return `<section><div class="head">Round ${game.round} of ${ROUNDS}</div><div class="lvl">${esc(L.name)}</div><div class="lvlbar">${LEVELS.map((_,i)=>`<b class="${i<game.round?'on':''}"></b>`).join('')}</div></section>`}
 function secTools(T){return`  <section><div class="head">Plant</div><div class="group">${Object.keys(CROPS).map(k=>`<button data-act="crop" data-k="${k}" title="${k==='eggs'?'Chickens: paint coop tiles. Every 3 touching tiles get a chicken, which lays an egg on each':CROPS[k].name+', '+CROPS[k].count+' per tile'}"${pr(tool.kind==='crop'&&tool.v===k)}>${cropIcon(k)}<span class="cap">${k==='eggs'?'Chickens':CROPS[k].name}</span></button>`).join('')}</div></section>
@@ -162,7 +172,7 @@ function secStand(m){if(m==='lobby')return'';const live=m==='raid'||m==='countdo
 const RANKN=['I','II','III','IV','V'],ORD=['1st','2nd','3rd','4th','5th'];
 function standOrder(){return[0,1,2,3].sort((a,b)=>game.teams[b].total-game.teams[a].total||a-b)}
 function rankOf(t){const v=game.teams[t].total;return Math.max(...game.teams.map(T=>T.total))>0?game.teams.filter(T=>T.total>v).length:-1}
-function secKey(m){return`<div class="sep"></div><section>${m==='lobby'?'':`<div class="head">${m==='raid'||m==='results'||m==='map'?'This wave':'Next wave'}</div>`}<div class="key">${(()=>{const mix=waveMix();return[1,2,3].map(k=>`<div${m!=='lobby'&&!mix[k]?' class="none"':''}><canvas data-kind="${k}" width="168" height="120"></canvas><div><b>${CK[k].name}</b>${m!=='lobby'?`<span class="ct">${mix[k]?mix[k]:'none'}</span>`:''}</div></div>`).join('')+[4,5].map(k=>{const on=game.round>=ROYAL[k].from;
+function secKey(m){return`<div class="sep"></div><section>${m==='lobby'?'':`<div class="head">${m==='raid'||m==='results'||m==='map'||m==='market'?'This wave':'Next wave'}</div>`}<div class="key">${(()=>{const mix=waveMix();return[1,2,3].map(k=>`<div${m!=='lobby'&&!mix[k]?' class="none"':''}><canvas data-kind="${k}" width="168" height="120"></canvas><div><b>${CK[k].name}</b>${m!=='lobby'?`<span class="ct">${mix[k]?mix[k]:'none'}</span>`:''}</div></div>`).join('')+[4,5].map(k=>{const on=game.round>=ROYAL[k].from;
   return`<div class="royal${m!=='lobby'&&!on?' none':''}"><canvas data-kind="${k}" width="168" height="120"></canvas><div><b>${CK[k].name}</b>${m!=='lobby'&&on?'<span class="ct">1</span>':`<span class="ct when">From round ${ROYAL[k].from}</span>`}</div></div>`}).join('')})()}</div></section>`}
 function standHTML(){const live=game.mode==='raid'&&sim.startTeam;let v=null;if(live)v=teamValue();
  return standOrder().map(t=>{const T=game.teams[t],r=rankOf(t),rk=`<span class="rk">${r<0?'':ORD[r]}</span>`,cls=`lb${r>=0?' r'+(r+1):''}`;
@@ -184,10 +194,13 @@ $('#done').onclick=()=>endChart();
 $('#undo').onclick=()=>{const s=scs.find(x=>x.id===charting);if(!s)return;if(s.route.length>1){const p=s.route.pop();own[p[0]][p[1]]=null;changed()}else{removeSC(s.id);changed()}};
 
 function tileAt(e){const b=cv.getBoundingClientRect(),k=cam.w/b.width;return{c:Math.floor(cam.x+(e.clientX-b.left)*k),r:Math.floor(cam.y+(e.clientY-b.top)*k)}}
-cv.addEventListener('pointermove',e=>{hover=tileAt(e);if(painting&&(charting||tool.kind==='crop'||tool.kind==='erase')){const k=hover.r+','+hover.c;if(k!==lastPaint){lastPaint=k;place(hover.r,hover.c,true)}}});
+cv.addEventListener('pointermove',e=>{hover=tileAt(e);
+ if(carry&&!carry.edit){if(inb(hover.r,hover.c))carryMove(hover.r,hover.c);cv.style.cursor='grabbing';return}
+ const mine=!charting&&canEdit()&&inb(hover.r,hover.c)&&own[hover.r][hover.c]&&farmOf(hover.r,hover.c)===game.team&&tool.kind!=='erase';cv.style.cursor=mine?'grab':'';
+ if(painting&&(charting||tool.kind==='crop'||tool.kind==='erase')){const k=hover.r+','+hover.c;if(k!==lastPaint){lastPaint=k;place(hover.r,hover.c,true)}}});
 cv.addEventListener('pointerleave',()=>{hover=null;painting=false});
-cv.addEventListener('pointerdown',e=>{const t=tileAt(e);painting=true;lastPaint=t.r+','+t.c;place(t.r,t.c,false)});
-addEventListener('pointerup',()=>painting=false);
+cv.addEventListener('pointerdown',e=>{const t=tileAt(e);lastPaint=t.r+','+t.c;if(carryStart(t.r,t.c)){painting=!!carry.edit;return}painting=true;place(t.r,t.c,false)});
+addEventListener('pointerup',()=>{painting=false;if(carry)carryEnd()});
 
 function resize(){const st=$('#stage'),narrow=innerWidth<=820,cs=getComputedStyle(st);let sz;
  if(narrow)sz=st.clientWidth-parseFloat(cs.paddingLeft)-parseFloat(cs.paddingRight);else sz=Math.min(st.clientWidth-40,st.clientHeight-40);
@@ -214,7 +227,7 @@ requestAnimationFrame(loop);
 
 /* end-of-round tally: each number counts up from where it was, then the teams slide into their new order and get their ranks */
 function tally(root){const els=[...root.querySelectorAll('[data-n]')];if(!els.length)return;
- const fmt=(e,v)=>e.dataset.f==='pct'?Math.round(v)+'%':money(v),D=1100;let t0=null;
+ const fmt=(e,v)=>e.dataset.f==='pct'?Math.round(v)+'%':e.dataset.f==='n'?String(Math.round(v)):e.dataset.f==='c'?'$'+v.toFixed(2):money(v),D=1100;let t0=null;
  for(const e of els)e.textContent=fmt(e,+(e.dataset.from||0));
  const step=now=>{if(!root.isConnected||!els[0].isConnected)return;if(t0==null)t0=now;let busy=false;
   for(const e of els){const p=Math.min(1,Math.max(0,(now-t0-(+e.dataset.d||0))/D)),k=1-Math.pow(1-p,3),a=+(e.dataset.from||0),b=+e.dataset.n;e.textContent=fmt(e,a+(b-a)*k);if(p<1)busy=true}
@@ -263,3 +276,29 @@ function drawScoutGlow(x){const now=performance.now()/1000,dt=Math.min(.05,Math.
 function secAxis(){const ic=v=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="${v?8:3}" y="${v?3:8}" width="${v?8:18}" height="${v?18:8}" rx="2"/><line x1="${v?8:12}" y1="${v?12:8}" x2="${v?16:12}" y2="${v?12:16}"/></svg>`;
  return`<div class="group axis">${[0,1].map(v=>`<button data-act="axis" data-k="${v}" title="${v?'Upright: two tiles, one above the other':'Sideways: two tiles side by side'} (R flips)"${pr(scAxis===v)}>${ic(v)}<span class="cap">${v?'Upright':'Sideways'}</span></button>`).join('')}</div>`}
 addEventListener('keydown',e=>{if((e.key==='r'||e.key==='R')&&!e.metaKey&&!e.ctrlKey&&!/INPUT|TEXTAREA/.test((e.target&&e.target.tagName)||'')&&tool.kind==='sc'&&tool.v==='M'&&canEdit()){scAxis=1-scAxis;renderRail()}});
+
+/* ---------- the market pop-up: after the raid map, each crop bounces in one at a time, with its price and how much of it each farm had ---------- */
+const MK_STEP=3800;
+function mkOrder(){const g=game.rounds[game.rounds.length-1];if(!g||!g.by)return[];
+ const ks=Object.keys(CROPS).filter(k=>g.Q[k]>0||(sim.grown&&sim.grown[k]));
+ /* crops the crows wiped out first, then cheapest to dearest, so the most valuable one lands last */
+ return ks.sort((a,b)=>(g.Q[a]>0)-(g.Q[b]>0)||(g.price[a]||0)-(g.price[b]||0))}
+function mkShow(){clearTimeout(mkTimer);if(game.mode!=='market')return;const rp=$('#report');rp.innerHTML=marketCard();rp.querySelectorAll('svg').forEach(s=>s.setAttribute('aria-hidden','true'));tally(rp);
+ if(mkI<mkList.length-1)mkTimer=setTimeout(()=>{mkI++;mkShow()},MK_STEP)}
+function marketCard(){const g=game.rounds[game.rounds.length-1],k=mkList[mkI],C=CROPS[k],nm=C.name.toLowerCase(),Q=g.Q[k]||0,p=g.price[k]||0,last=mkI===mkList.length-1,top=last&&Q>0&&mkList.filter(q=>g.Q[q]>0).length>1;
+ const cnt=t=>(g.by[t]&&g.by[t][k])||0,most=Math.max(...[0,1,2,3].map(cnt)),host=!LIVE||LIVE.host;
+ const rows=[0,1,2,3].map((t,i)=>{const n=cnt(t),w=most?n/most*100:0,d=700+i*180;
+  return`<div class="mkrow${n===most&&n>0?' lead':''}" style="--tc:${TEAMC[t]};--d:${d}ms"><span class="nm farm"><i></i>${esc(game.teams[t].name)}</span>
+   <div class="mkbar"><u style="--w:${w}%"><b>${cropIcon(k)}</b></u></div>
+   <span class="mkn" data-n="${n}" data-f="n" data-d="${d}">${n}</span><span class="mkm" data-n="${n*p}" data-d="${d+500}">${money(n*p)}</span></div>`}).join('');
+ return`<div class="card mkt">
+ <div class="mktop"><h3>Round ${g.round} · The market</h3><div class="mkdots">${mkList.map((q,i)=>`<i class="${i===mkI?'on':i<mkI?'was':''}"></i>`).join('')}</div></div>
+ <div class="mkbody" key="${mkI}">
+  <div class="mkcrop"><span class="mkicon">${cropIcon(k)}</span><h2 class="crown">${esc(C.name)}</h2>${top?'<span class="mktag">Most valuable</span>':''}</div>
+  ${Q>0?`<div class="mkmath"><span>${money(g.pot)} pot</span><s>÷</s><span>${Q} ${nm}</span><s>=</s><b><em data-n="${p}" data-f="c" data-d="250">$${p.toFixed(2)}</em> each</b></div>
+  <div class="coins">${[0,1,2,3,4,5,6].map(i=>`<i style="--x:${12+i*12}%;--cd:${300+((i*37)%7)*90}ms"></i>`).join('')}</div>
+  <div class="mkrows">${rows}</div>`:`<div class="mkgone">The crows ate every last one. Nobody is paid for ${nm} this round.</div>`}
+ </div>
+ <div class="acts mkacts"><button class="txt" data-act="mkprev"${mkI?'':' disabled'} aria-label="Previous crop"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 6-6 6 6 6"/></svg></button><button class="txt" data-act="mknext"${last?' disabled':''} aria-label="Next crop"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"/></svg></button>
+  ${host?`<button class="txt ok" data-act="scores">See the scores <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"/></svg></button>`:'<span class="wait">The scores come next.</span>'}</div></div>`}
+function secMkt(btn){return`<section><div class="head">Market</div>${btn?`<button class="play" data-act="scores">See the scores${ICON.next}</button>`:'<div class="hint">The scores come next.</div>'}</section>`}

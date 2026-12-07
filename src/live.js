@@ -114,7 +114,7 @@ const LIVE=(()=>{
   const m=S.mode;
   if(m!==game.mode){
    if(m==='raid'){if(game.mode!=='countdown'){game.mode='raid';$('#fx').hidden=true;$('#cdbg').hidden=true;renderRail()}}
-   else{if(m==='results'||m==='map'||m==='final'||m==='lobby'||m==='setup')toAmbient();setMode(m)}}
+   else{if(m==='results'||m==='map'||m==='market'||m==='final'||m==='lobby'||m==='setup')toAmbient();setMode(m)}}
   if(game.mode==='setup'){if(Math.abs(game.left-S.left)>1.2||S.paused!==game.paused)game.left=S.left;game.paused=S.paused;myReady=!!S.ready[L.me]}
   const sig=JSON.stringify([game.mode,game.round,S.ready,S.on,S.cpu,S.teams.map(x=>[x.n,x.tot]),myReady]);
   if(sig!==railSig){railSig=sig;renderRail();if(game.mode==='lobby')refreshTeamLobby()}}
@@ -180,16 +180,18 @@ const LIVE=(()=>{
   if(m==='ready'||m==='countdown')h+=`<section><div class="hint">Every farm is planted. Release the crows when the class is watching.</div><button class="play" id="go" data-act="release"${m==='countdown'?' disabled':''}>${ICON.play}Release crows</button></section>`;
   if(m==='raid'){const n=SPEEDS.indexOf(sim.speed)+1;h+=`<section><div class="group"><button data-act="speed" title="Speed"><svg viewBox="0 0 24 24" fill="currentColor">${[0,1,2].map(i=>`<path d="M${4+i*6} 7l6 5-6 5z" opacity="${i<n?1:.18}"/>`).join('')}</svg><span class="cap">Speed ${sim.speed}×</span></button></div></section>`}
   if(m==='map')h+=secMap(true);
+  if(m==='market')h+=secMkt(true);
   if(m!=='lobby'&&m!=='setup')h+=`<section><div class="group"><button data-act="links">${ICL}<span class="cap">Team links</span></button></div></section>`;
-  return h+(m==='map'?'':secStand(m))+secKey(m)}
+  return h+(m==='map'||m==='market'?'':secStand(m))+secKey(m)}
  function teamRail(){const m=game.mode,T=game.teams[L.me];let h='';
   if(m!=='lobby')h+=secRound();
   if(m==='setup')h+=`<section class="turn" style="--tc:${TEAMC[L.me]}"><div class="tname"><i></i><span>${esc(T.name)}</span></div><div class="clock" id="clock"></div>
    <button class="play${myReady?' rdy':''}" data-act="ready">${myReady?'Ready. Tap to keep planning':`We're ready${ICON.next}`}</button></section>${secTools(T)}`;
   if(m==='ready'||m==='countdown')h+=`<section><div class="hint">Every farm is planted. Watch for the crows.</div></section>`;
   if(m==='map')h+=secMap(false);
+  if(m==='market')h+=secMkt(false);
   if(m==='lobby'||m==='setup')h+=`<section><div class="head">Teams</div><div class="stand tst">${teamRows()}</div></section>`;
-  return h+(m==='map'?'':secStand(m))+secKey(m)}
+  return h+(m==='map'||m==='market'?'':secStand(m))+secKey(m)}
 
  /* ---------- hooks the game calls ---------- */
  L.canEdit=()=>!L.host;
@@ -208,7 +210,7 @@ const LIVE=(()=>{
   case'timer':{const O=[60,120,180,300,0],i=O.indexOf(game.setupSecs);game.setupSecs=O[(i+1)%O.length];refreshLobby();stDirty=true;break}
   case'copy':{const u=tlink(t);try{navigator.clipboard.writeText(u);el.textContent='Copied'}catch(e){el.textContent='Copy failed'}setTimeout(()=>{el.textContent='Copy link'},1500);break}
   case'links':showLinks=true;$('#report').hidden=false;refreshLobby();break;
-  case'closelinks':showLinks=false;$('#report').hidden=!['lobby','results','final'].includes(game.mode);if(!$('#report').hidden)setMode(game.mode);break;
+  case'closelinks':showLinks=false;$('#report').hidden=!['lobby','results','final','market'].includes(game.mode);if(!$('#report').hidden)setMode(game.mode);break;
   case'endsetup':endSetup();break;
   case'newroom':try{localStorage.removeItem('crows-live')}catch(e){}location.reload();break;
   case'ready':myReady=!myReady;up({k:'ready',v:myReady});if(myReady){sendT=-1;up({k:'farm',f:farmData(L.me)})}renderRail();break}

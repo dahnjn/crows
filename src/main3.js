@@ -10,7 +10,7 @@ function renderCrops(){const x=ccv.getContext('2d');
 
 function draw(){const x=ctx;x.setTransform(1,0,0,1,0,0);x.clearRect(0,0,cv.width,cv.height);
  if(camMoving){const wv=camFor(-1),k=S/(SZ/wv.w);x.setTransform(k,0,0,k,(wv.x-cam.x)*S*DPR,(wv.y-cam.y)*S*DPR);x.drawImage(terrFor(wv),0,0)}else x.drawImage(terrFor(cam),0,0);
- tf(x);drawKoi(x);for(const s of scs)drawFootprint(x,s);
+ tf(x);drawKoi(x);drawCritters(x);for(const s of scs)drawFootprint(x,s);
  if(camMoving){const r0=Math.max(0,Math.floor(cam.y)),c0=Math.max(0,Math.floor(cam.x)),r1=Math.min(W,Math.ceil(cam.y+cam.w)),c1=Math.min(W,Math.ceil(cam.x+cam.w));for(let r=r0;r<r1;r++)for(let c=c0;c<c1;c++){const cp=crops[r][c];if(cp)drawCrop(x,r,c,cp)}}
  else{renderCrops();x.setTransform(1,0,0,1,0,0);x.drawImage(ccv,0,0);tf(x)}
  for(const h of hens)drawHen(x,h,true);

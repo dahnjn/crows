@@ -228,3 +228,63 @@ function drawKoi(x){if(!plot)return;const now=performance.now()/1000;koiT+=Math.
    x.fillStyle=col[1];x.beginPath();x.ellipse(L*.18,-B*.15,L*.13,B*.5,.3,0,7);x.fill();x.beginPath();x.ellipse(-L*.18,B*.12,L*.1,B*.45,-.2,0,7);x.fill();
    x.restore()}
   x.restore()}}
+
+/* ---------- wildlife: squirrels pop out and dash about in the trees now and then; lizards bask on the rocks,
+   dart to a new spot every so often, and scatter into the grass when a bird comes close ---------- */
+let critters=null,critPlot=null,critLast=0;
+function makeCritters(){const L=[];
+ for(let r=0;r<W;r++)for(let c=0;c<W;c++){const v=plot.g[r][c],cx=c+.5,cy=r+.5;
+  if(v==='tree')L.push({k:'sq',cx,cy,st:'hide',t:2+Math.random()*10,x:cx,y:cy,h:0,a:0,legs:[]});
+  if(v==='rock'){const n=1+(Math.random()<.6);for(let i=0;i<n;i++){const p=critSpot(cx,cy,.2);L.push({k:'liz',cx,cy,st:'bask',t:1+Math.random()*5,x:p.x,y:p.y,h:Math.random()*6.28,a:1,look:0,run:0,tx:0,ty:0,sp:0})}}}
+ return L}
+function critSpot(cx,cy,rad){const a=Math.random()*6.28,d=Math.sqrt(Math.random())*rad;return{x:cx+Math.cos(a)*d,y:cy+Math.sin(a)*d}}
+function critGo(c,tx,ty,sp,st){c.tx=tx;c.ty=ty;c.sp=sp;c.st=st;c.h=Math.atan2(ty-c.y,tx-c.x)}
+function birdNear(x,y,rad){for(const b of crows)if(!b.gone&&b.z<.55&&Math.hypot(b.x-x,b.y-y)<rad)return true;
+ for(const g of royals)if(!g.gone&&g.st!=='wait'&&g.z<.6&&Math.hypot(g.x-x,g.y-y)<rad)return true;
+ for(const h of hawks)if(Math.hypot((h.x||0)-x,(h.y||0)-y)<rad*1.4)return true;
+ for(const b of blasts)if(Math.hypot(b.c+.5-x,b.r+.5-y)<2.2)return true;return false}
+function stepCritter(c,dt){c.t-=dt;
+ const move=()=>{const dx=c.tx-c.x,dy=c.ty-c.y,d=Math.hypot(dx,dy);if(d<.01)return true;const s=Math.min(d,c.sp*dt);c.x+=dx/d*s;c.y+=dy/d*s;c.run+=s;return false};
+ if(c.k==='sq'){
+  switch(c.st){
+  case'hide':c.a=Math.max(0,c.a-dt*3);if(c.t<=0&&!birdNear(c.cx,c.cy,1.4)){const p=critSpot(c.cx,c.cy,.3);c.x=p.x;c.y=p.y;c.n=2+(Math.random()*3|0);c.st='pause';c.t=.4+Math.random()*.8}break;
+  case'pause':c.a=Math.min(1,c.a+dt*3);c.flick=(c.flick||0)+dt;
+   if(birdNear(c.cx,c.cy,1.2)){const p=critSpot(c.cx,c.cy,.12);critGo(c,p.x,p.y,1.6,'leave');break}
+   if(c.t<=0){if(c.n-->0){const p=critSpot(c.cx,c.cy,.32);critGo(c,p.x,p.y,.9+Math.random()*.5,'dash')}else{const p=critSpot(c.cx,c.cy,.1);critGo(c,p.x,p.y,.9,'leave')}}break;
+  case'dash':c.a=Math.min(1,c.a+dt*3);if(move()){c.st='pause';c.t=.6+Math.random()*1.6;c.flick=0}break;
+  case'leave':if(move()||c.a<=0){c.st='hide';c.t=7+Math.random()*14}c.a=Math.max(0,c.a-dt*1.5);break}
+  return}
+ switch(c.st){
+ case'bask':c.a=Math.min(1,c.a+dt*2);c.look+=(Math.sin(c.t*2.1)*.5-c.look)*Math.min(1,dt*2);
+  if(birdNear(c.x,c.y,1.3)){const a=Math.atan2(c.y-c.cy,c.x-c.cx)+(Math.random()-.5)*1.2;critGo(c,c.cx+Math.cos(a)*.47,c.cy+Math.sin(a)*.47,1.9,'flee');break}
+  if(c.t<=0){if(Math.random()<.15){const a=Math.random()*6.28;critGo(c,c.cx+Math.cos(a)*.47,c.cy+Math.sin(a)*.47,1.5,'flee')}else{const p=critSpot(c.cx,c.cy,.2);critGo(c,p.x,p.y,1.1+Math.random()*.6,'dart')}}break;
+ case'dart':if(move()){c.st='bask';c.t=1.5+Math.random()*5}break;
+ case'flee':if(move()){c.st='gone';c.t=4+Math.random()*8}c.a=Math.max(0,c.a-dt*.8);break;
+ case'gone':c.a=0;if(c.t<=0&&!birdNear(c.cx,c.cy,1.6)){const a=Math.random()*6.28;c.x=c.cx+Math.cos(a)*.47;c.y=c.cy+Math.sin(a)*.47;const p=critSpot(c.cx,c.cy,.2);critGo(c,p.x,p.y,1.2,'back')}else if(c.t<=0)c.t=1;break;
+ case'back':c.a=Math.min(1,c.a+dt*2.5);if(move()){c.st='bask';c.t=2+Math.random()*5}break}}
+function drawSquirrel(x,c){const run=c.st==='dash'||c.st==='leave',b=run?Math.sin(performance.now()/45)*.012:0,fl=c.st==='pause'?Math.sin((c.flick||0)*14)*Math.max(0,1-(c.flick||0)*1.5)*.5:0;
+ x.save();x.translate(c.x,c.y);x.rotate(c.h);x.scale(1.35,1.35);x.globalAlpha=c.a;
+ x.fillStyle='rgba(20,40,16,.25)';x.beginPath();x.ellipse(-.01,.02,.06,.03,0,0,7);x.fill();
+ /* bushy tail curling behind */
+ x.fillStyle='#b0703f';x.beginPath();x.ellipse(-.075,0,.05,.032,fl,0,7);x.fill();x.fillStyle='#d9a36b';x.beginPath();x.ellipse(-.085,0,.028,.016,fl,0,7);x.fill();
+ /* body and head */
+ x.fillStyle='#9a5a2e';x.beginPath();x.ellipse(b,0,.04,.024,0,0,7);x.fill();x.beginPath();x.arc(.038+b,0,.018,0,7);x.fill();
+ x.fillStyle='#f0d9b5';x.beginPath();x.ellipse(.005+b,0,.022,.01,0,0,7);x.fill();
+ x.fillStyle='#9a5a2e';x.beginPath();x.arc(.04+b,-.014,.006,0,7);x.arc(.04+b,.014,.006,0,7);x.fill();
+ x.fillStyle='#1d1d1b';x.beginPath();x.arc(.047+b,-.008,.0035,0,7);x.arc(.047+b,.008,.0035,0,7);x.fill();
+ x.restore()}
+function drawLizard(x,c){const moving=c.st==='dart'||c.st==='flee'||c.st==='back',g=moving?Math.sin(c.run*60):0;
+ x.save();x.translate(c.x,c.y);x.rotate(c.h);x.scale(1.35,1.35);x.globalAlpha=c.a;
+ x.strokeStyle='#5d7a2e';x.lineCap='round';
+ /* legs swing as it runs */
+ x.lineWidth=.008;x.beginPath();for(const[lx,s]of[[.02,1],[-.025,-1]])for(const sd of[-1,1]){const sw=g*s*sd*.012;x.moveTo(lx,0);x.lineTo(lx+.012+sw,sd*.03)}x.stroke();
+ /* tail, wagging with the stride */
+ x.lineWidth=.012;x.beginPath();x.moveTo(-.04,0);x.quadraticCurveTo(-.075,g*.02+.01*Math.sin(c.look*2),-.11,g*-.015);x.stroke();
+ x.fillStyle='#6f9139';x.beginPath();x.ellipse(0,0,.045,.016,0,0,7);x.fill();
+ x.save();x.translate(.042,0);x.rotate(c.look*.5);x.beginPath();x.ellipse(.008,0,.017,.012,0,0,7);x.fill();
+ x.fillStyle='#1d1d1b';x.beginPath();x.arc(.012,-.007,.0028,0,7);x.arc(.012,.007,.0028,0,7);x.fill();x.restore();
+ x.strokeStyle='#c9d97a';x.lineWidth=.005;x.beginPath();x.moveTo(-.035,0);x.lineTo(.035,0);x.stroke();
+ x.restore()}
+function drawCritters(x){if(!plot)return;if(critPlot!==plot){critters=makeCritters();critPlot=plot}
+ const now=performance.now()/1000,dt=Math.min(.05,Math.max(0,now-(critLast||now)));critLast=now;
+ for(const c of critters){stepCritter(c,dt);if(c.a<=.01)continue;if(c.k==='sq')drawSquirrel(x,c);else drawLizard(x,c)}}

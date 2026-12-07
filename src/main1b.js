@@ -5,7 +5,7 @@ let sim={phase:'idle',t:0,rt:0,cx:W/2,cy:W/2,speed:1,scoutT:0,flees:0,alarmF:[0,
 const TEAMNAMES=['Your Farm',"Zuckerman's Farm",'Manor Farm','Cold Comfort Farm'];
 const defTeams=()=>TEAMNAMES.map(name=>({name,hawks:0,total:0,last:0}));
 let game={mode:'lobby',round:1,team:0,cpu:[false,true,true,true],setupSecs:0,left:0,paused:false,cd:0,sound:true,teams:defTeams(),rounds:[]};
-let tool={kind:'crop',v:'corn'},hover=null,showFear=false,cropAll=true,dirtyT=new Set(),painting=false,lastPaint=null;
+let scAxis=0,tool={kind:'crop',v:'corn'},hover=null,showFear=false,cropAll=true,dirtyT=new Set(),painting=false,lastPaint=null;
 let S=30,DPR=1,SZ=600,cam={x:-M,y:-M,w:W+2*M},camT={...cam},camMoving=true;
 const lvl=()=>LEVELS[Math.min(ROUNDS,game.round)-1];
 const blank=()=>Array.from({length:W},()=>Array(W).fill(null));
@@ -75,11 +75,10 @@ function place(r,c,drag){
   if(crops[r][c]&&crops[r][c].t===tool.v){if(!drag)setCrop(r,c,null)}else setCrop(r,c,{t:tool.v,hp:100,b:-1});
   return changed()}
  if(drag)return;
- const size=tool.v,t=game.team;let cells=null,axis=0;
- if(size==='S'||size==='R')cells=[[r,c]];
- else if(size==='M'){for(const[a,b,ax]of[[0,1,0],[1,0,1],[0,-1,0],[-1,0,1]])if(fits([[r,c],[r+a,c+b]],t)){cells=[[r,c],[r+a,c+b]];axis=ax;break}}
- else for(const[a,b]of[[0,0],[0,-1],[-1,0],[-1,-1]]){const q=[[r+a,c+b],[r+a,c+b+1],[r+a+1,c+b],[r+a+1,c+b+1]];if(fits(q,t)){cells=q;break}}
- if(!cells||!fits(cells,t))return nope(r,c);
+ const size=tool.v,t=game.team;
+ if(size==='M'){const o=scs.find(s=>s.id===own[r][c]);if(o&&o.size==='M')return turnSC(o,r,c)}
+ const cells=scCells(size,r,c,t),axis=size==='M'?scAxis:0;
+ if(!cells)return nope(r,c);
  const s={id:scId++,team:t,size,cells,axis,x:0,y:0,hd:0,walk:0,u:0,dir:1,route:size==='R'?[[r,c]]:null,loop:false,scares:0};
  s.x=cells.reduce((a,p)=>a+p[1]+.5,0)/cells.length;s.y=cells.reduce((a,p)=>a+p[0]+.5,0)/cells.length;
  claim(s,cells);scs.push(s);if(size==='R'){charting=s.id;$('#chart').hidden=false}changed()}
@@ -96,6 +95,17 @@ function chartDrag(r,c){const s=scs.find(x=>x.id===charting);if(!s)return;const 
  if(P.length>=4&&P[0][0]===r&&P[0][1]===c){s.loop=true;painting=false;return endChart()}
  if(!usable(r,c)||own[r][c]||farmOf(r,c)!==s.team)return;
  setCrop(r,c,null);own[r][c]=s.id;P.push([r,c]);changed()}
+/* the tiles a new piece would take if dropped on r,c: a medium one runs sideways or upright as chosen */
+function scCells(size,r,c,t){
+ if(size==='S'||size==='R')return fits([[r,c]],t)?[[r,c]]:null;
+ if(size==='M'){for(const[a,b]of scAxis?[[1,0],[-1,0]]:[[0,1],[0,-1]]){const q=[[r,c],[r+a,c+b]];if(fits(q,t))return q}return null}
+ for(const[a,b]of[[0,0],[0,-1],[-1,0],[-1,-1]]){const q=[[r+a,c+b],[r+a,c+b+1],[r+a+1,c+b],[r+a+1,c+b+1]];if(fits(q,t))return q}return null}
+/* tapping a placed medium scarecrow with the medium tool turns it a quarter, around the tile tapped */
+function turnSC(s,r,c){const ax=1-s.axis,free=([u,v])=>usable(u,v)&&farmOf(u,v)===s.team&&(!own[u][v]||own[u][v]===s.id);
+ for(const[a,b]of ax?[[1,0],[-1,0]]:[[0,1],[0,-1]]){const q=[[r,c],[r+a,c+b]];if(!q.every(free))continue;
+  for(const[u,v]of s.cells)own[u][v]=null;s.cells=q;s.axis=ax;claim(s,q);
+  s.x=(q[0][1]+q[1][1])/2+.5;s.y=(q[0][0]+q[1][0])/2+.5;scAxis=ax;return changed()}
+ return nope(r,c)}
 function endChart(){const s=scs.find(x=>x.id===charting);charting=null;$('#chart').hidden=true;if(s){s.u=0;s.dir=1}changed()}
 function changed(){regroupHens();renderRail();if(LIVE)LIVE.changed()}
 

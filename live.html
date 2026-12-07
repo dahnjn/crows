@@ -2885,7 +2885,7 @@ let sim={phase:'idle',t:0,rt:0,cx:W/2,cy:W/2,speed:1,scoutT:0,flees:0,alarmF:[0,
 const TEAMNAMES=['Your Farm',"Zuckerman's Farm",'Manor Farm','Cold Comfort Farm'];
 const defTeams=()=>TEAMNAMES.map(name=>({name,hawks:0,total:0,last:0}));
 let game={mode:'lobby',round:1,team:0,cpu:[false,true,true,true],setupSecs:0,left:0,paused:false,cd:0,sound:true,teams:defTeams(),rounds:[]};
-let tool={kind:'crop',v:'corn'},hover=null,showFear=false,cropAll=true,dirtyT=new Set(),painting=false,lastPaint=null;
+let scAxis=0,tool={kind:'crop',v:'corn'},hover=null,showFear=false,cropAll=true,dirtyT=new Set(),painting=false,lastPaint=null;
 let S=30,DPR=1,SZ=600,cam={x:-M,y:-M,w:W+2*M},camT={...cam},camMoving=true;
 const lvl=()=>LEVELS[Math.min(ROUNDS,game.round)-1];
 const blank=()=>Array.from({length:W},()=>Array(W).fill(null));
@@ -2955,11 +2955,10 @@ function place(r,c,drag){
   if(crops[r][c]&&crops[r][c].t===tool.v){if(!drag)setCrop(r,c,null)}else setCrop(r,c,{t:tool.v,hp:100,b:-1});
   return changed()}
  if(drag)return;
- const size=tool.v,t=game.team;let cells=null,axis=0;
- if(size==='S'||size==='R')cells=[[r,c]];
- else if(size==='M'){for(const[a,b,ax]of[[0,1,0],[1,0,1],[0,-1,0],[-1,0,1]])if(fits([[r,c],[r+a,c+b]],t)){cells=[[r,c],[r+a,c+b]];axis=ax;break}}
- else for(const[a,b]of[[0,0],[0,-1],[-1,0],[-1,-1]]){const q=[[r+a,c+b],[r+a,c+b+1],[r+a+1,c+b],[r+a+1,c+b+1]];if(fits(q,t)){cells=q;break}}
- if(!cells||!fits(cells,t))return nope(r,c);
+ const size=tool.v,t=game.team;
+ if(size==='M'){const o=scs.find(s=>s.id===own[r][c]);if(o&&o.size==='M')return turnSC(o,r,c)}
+ const cells=scCells(size,r,c,t),axis=size==='M'?scAxis:0;
+ if(!cells)return nope(r,c);
  const s={id:scId++,team:t,size,cells,axis,x:0,y:0,hd:0,walk:0,u:0,dir:1,route:size==='R'?[[r,c]]:null,loop:false,scares:0};
  s.x=cells.reduce((a,p)=>a+p[1]+.5,0)/cells.length;s.y=cells.reduce((a,p)=>a+p[0]+.5,0)/cells.length;
  claim(s,cells);scs.push(s);if(size==='R'){charting=s.id;$('#chart').hidden=false}changed()}
@@ -2976,6 +2975,17 @@ function chartDrag(r,c){const s=scs.find(x=>x.id===charting);if(!s)return;const 
  if(P.length>=4&&P[0][0]===r&&P[0][1]===c){s.loop=true;painting=false;return endChart()}
  if(!usable(r,c)||own[r][c]||farmOf(r,c)!==s.team)return;
  setCrop(r,c,null);own[r][c]=s.id;P.push([r,c]);changed()}
+/* the tiles a new piece would take if dropped on r,c: a medium one runs sideways or upright as chosen */
+function scCells(size,r,c,t){
+ if(size==='S'||size==='R')return fits([[r,c]],t)?[[r,c]]:null;
+ if(size==='M'){for(const[a,b]of scAxis?[[1,0],[-1,0]]:[[0,1],[0,-1]]){const q=[[r,c],[r+a,c+b]];if(fits(q,t))return q}return null}
+ for(const[a,b]of[[0,0],[0,-1],[-1,0],[-1,-1]]){const q=[[r+a,c+b],[r+a,c+b+1],[r+a+1,c+b],[r+a+1,c+b+1]];if(fits(q,t))return q}return null}
+/* tapping a placed medium scarecrow with the medium tool turns it a quarter, around the tile tapped */
+function turnSC(s,r,c){const ax=1-s.axis,free=([u,v])=>usable(u,v)&&farmOf(u,v)===s.team&&(!own[u][v]||own[u][v]===s.id);
+ for(const[a,b]of ax?[[1,0],[-1,0]]:[[0,1],[0,-1]]){const q=[[r,c],[r+a,c+b]];if(!q.every(free))continue;
+  for(const[u,v]of s.cells)own[u][v]=null;s.cells=q;s.axis=ax;claim(s,q);
+  s.x=(q[0][1]+q[1][1])/2+.5;s.y=(q[0][0]+q[1][0])/2+.5;scAxis=ax;return changed()}
+ return nope(r,c)}
 function endChart(){const s=scs.find(x=>x.id===charting);charting=null;$('#chart').hidden=true;if(s){s.u=0;s.dir=1}changed()}
 function changed(){regroupHens();renderRail();if(LIVE)LIVE.changed()}
 
@@ -3760,6 +3770,8 @@ function draw(){const x=ctx;x.setTransform(1,0,0,1,0,0);x.clearRect(0,0,cv.width
   for(const s of scs){if(s.team!==T)continue;x.strokeStyle=s.size==='R'?'rgba(47,159,176,.95)':'rgba(255,248,232,.95)';x.beginPath();x.arc(s.x,s.y,SC[s.size].r,0,7);x.stroke()}
   x.restore()}
  if(hover&&ed&&farmOf(hover.r,hover.c)===T&&!flash){x.lineWidth=2/S;x.strokeStyle='rgba(59,50,41,.55)';rr(x,hover.c+.06,hover.r+.06,.88,.88,.12);x.stroke();
+  if(usable(hover.r,hover.c)&&tool.kind==='sc'&&!charting&&!(tool.v==='M'&&own[hover.r][hover.c])){const q=scCells(tool.v,hover.r,hover.c,T);
+   if(q){x.save();x.setLineDash([.12,.08]);x.lineWidth=2.4/S;x.strokeStyle='rgba(29,29,27,.7)';x.fillStyle='rgba(255,248,232,.28)';let a=1e9,b=1e9,e=-1,f=-1;for(const[u,v]of q){a=Math.min(a,u);b=Math.min(b,v);e=Math.max(e,u);f=Math.max(f,v)}rr(x,b+.05,a+.05,f-b+.9,e-a+.9,.16);x.fill();x.stroke();x.restore()}}
   if(usable(hover.r,hover.c)&&tool.kind==='sc'&&!charting){x.setLineDash([.1,.1]);x.strokeStyle='rgba(29,29,27,.35)';x.beginPath();x.arc(hover.c+.5,hover.r+.5,SC[tool.v].r,0,7);x.stroke();x.setLineDash([])}}
  if(flash){const a=1-flash.t/.6;x.fillStyle=`rgba(217,84,59,${.35*a})`;rr(x,flash.c+.035+Math.sin(flash.t*40)*.03*a,flash.r+.035,.93,.93,.14);x.fill()}
  if(raidOn())for(const s of scs)drawView(x,s);
@@ -3842,6 +3854,7 @@ function act(a,el){
  case'next':nextTeam();break;
  case'crop':pick('crop',el.dataset.k);break;
  case'sc':pick('sc',el.dataset.k);break;
+ case'axis':scAxis=+el.dataset.k;renderRail();break;
  case'erase':pick('erase',null);break;
  case'fear':showFear=!showFear;renderRail();break;
  case'hminus':{const T=game.teams[game.team];if(T.hawks>0)T.hawks--;renderRail();break}
@@ -3882,7 +3895,7 @@ function railHTML(){if(LIVE)return LIVE.railHTML();const m=game.mode,L=lvl(),T=g
  return h}
 function secRound(){const L=lvl();return `<section><div class="head">Round ${game.round} of ${ROUNDS}</div><div class="lvl">${esc(L.name)}</div><div class="lvlbar">${LEVELS.map((_,i)=>`<b class="${i<game.round?'on':''}"></b>`).join('')}</div></section>`}
 function secTools(T){return`  <section><div class="head">Plant</div><div class="group">${Object.keys(CROPS).map(k=>`<button data-act="crop" data-k="${k}" title="${k==='eggs'?'Chickens: paint coop tiles. Every 3 touching tiles get a chicken, which lays an egg on each':CROPS[k].name+', '+CROPS[k].count+' per tile'}"${pr(tool.kind==='crop'&&tool.v===k)}>${cropIcon(k)}<span class="cap">${k==='eggs'?'Chickens':CROPS[k].name}</span></button>`).join('')}</div></section>
-  <section><div class="head">Protect</div><div class="group">${Object.entries(SC).map(([k,D])=>`<button class="sc" data-act="sc" data-k="${k}" aria-label="${D.name}" title="${D.name}"${pr(tool.kind==='sc'&&tool.v===k)}>${scIcon(k)}<span class="cap">${D.short}</span></button>`).join('')}</div>
+  <section><div class="head">Protect</div><div class="group">${Object.entries(SC).map(([k,D])=>`<button class="sc" data-act="sc" data-k="${k}" aria-label="${D.name}" title="${D.name}"${pr(tool.kind==='sc'&&tool.v===k)}>${scIcon(k)}<span class="cap">${D.short}</span></button>`).join('')}</div>${tool.kind==='sc'&&tool.v==='M'?secAxis():''}
   <div class="group"><button data-act="erase" title="Clear a tile"${pr(tool.kind==='erase')}>${ICON.erase}<span class="cap">Erase</span></button><button data-act="fear" title="Show where scarecrows reach"${pr(showFear)}>${ICON.fear}<span class="cap">Scare zones</span></button></div>${showFear?`<div class="fearkey"><span><i style="background:rgba(40,34,28,.38)"></i>Open</span><span><i style="background:rgba(240,190,60,.75)"></i>Light</span><span><i style="background:rgba(232,120,40,.8)"></i>Strong</span><span><i style="background:rgba(196,48,40,.85)"></i>Overlap</span><span><i class="taken"></i>Taken</span></div>`:''}</section>
   <section><div class="head">Robot hawks</div>
    <div class="stepper"><button data-act="hminus" aria-label="One fewer hawk"${T.hawks<=0?' disabled':''}>−</button><div class="hawkct">${hawkIcon(30)}<span>${T.hawks}</span></div><button data-act="hplus" aria-label="One more hawk"${T.hawks>=12?' disabled':''}>+</button></div></section>
@@ -3989,6 +4002,11 @@ function drawScoutGlow(x){const now=performance.now()/1000,dt=Math.min(.05,Math.
  for(let i=0;i<W*W;i++){const a=sGlow[i]*Math.max(.5,sRate[i]);if(a<.02)continue;const r=i/W|0,c=i%W;
   x.fillStyle=`rgba(255,222,110,${.34*a*p})`;rr(x,c+.05,r+.05,.9,.9,.14);x.fill();
   x.strokeStyle=`rgba(206,140,24,${.8*a*p})`;rr(x,c+.07,r+.07,.86,.86,.13);x.stroke()}}
+
+/* sideways or upright for the medium scarecrow (R on the keyboard flips it) */
+function secAxis(){const ic=v=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="${v?8:3}" y="${v?3:8}" width="${v?8:18}" height="${v?18:8}" rx="2"/><line x1="${v?8:12}" y1="${v?12:8}" x2="${v?16:12}" y2="${v?12:16}"/></svg>`;
+ return`<div class="group axis">${[0,1].map(v=>`<button data-act="axis" data-k="${v}" title="${v?'Upright: two tiles, one above the other':'Sideways: two tiles side by side'} (R flips)"${pr(scAxis===v)}>${ic(v)}<span class="cap">${v?'Upright':'Sideways'}</span></button>`).join('')}</div>`}
+addEventListener('keydown',e=>{if((e.key==='r'||e.key==='R')&&!e.metaKey&&!e.ctrlKey&&!/INPUT|TEXTAREA/.test((e.target&&e.target.tagName)||'')&&tool.kind==='sc'&&tool.v==='M'&&canEdit()){scAxis=1-scAxis;renderRail()}});
 
 }
 </script>

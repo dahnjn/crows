@@ -97,7 +97,7 @@ function setMode(m){game.mode=m;hover=null;if(m==='map')mapT=performance.now();
  if(m==='setup'){game.left=game.setupSecs;game.paused=false;tool={kind:'crop',v:'corn'};setCam(LIVE&&LIVE.host?-1:game.team)}
  else setCam(-1);
  $('#report').hidden=!['lobby','results','final','market'].includes(m);
- clearTimeout(mkTimer);if(m==='market'){mkList=mkOrder();mkI=0;mkShow()}
+ clearTimeout(mkTimer);if(m==='market'){mkList=mkOrder();mkI=0;mkHand=false;mkShow()}
  if(m==='lobby')$('#report').innerHTML=lobbyCard();
  if(m==='results'){$('#report').innerHTML=resultsCard();tally($('#report'))}
  if(m==='final')$('#report').innerHTML=finalCard();
@@ -130,7 +130,7 @@ function act(a,el){
  case'final':setMode('final');break;
  case'scores':if(game.mode==='map')setMode(mkOrder().length?'market':'results');else if(game.mode==='market')setMode('results');break;
  case'mknext':if(game.mode==='market'&&mkI<mkList.length-1){mkI++;mkShow()}break;
- case'mkprev':if(game.mode==='market'&&mkI>0){mkI--;mkShow()}break;
+ case'mkprev':if(game.mode==='market'&&mkI>0){mkHand=true;mkI--;mkShow()}break;
  case'newgame':game.teams.forEach(T=>{T.total=0;T.last=0;T.hawks=0});game.rounds=[];game.round=1;sim.startTeam=null;replantAll();setMode('lobby');break;
  default:if(LIVE)LIVE.act(a,el);
  }
@@ -278,13 +278,13 @@ function secAxis(){const ic=v=>`<svg viewBox="0 0 24 24" fill="none" stroke="cur
 addEventListener('keydown',e=>{if((e.key==='r'||e.key==='R')&&!e.metaKey&&!e.ctrlKey&&!/INPUT|TEXTAREA/.test((e.target&&e.target.tagName)||'')&&tool.kind==='sc'&&tool.v==='M'&&canEdit()){scAxis=1-scAxis;renderRail()}});
 
 /* ---------- the market pop-up: after the raid map, each crop bounces in one at a time, with its price and how much of it each farm had ---------- */
-const MK_STEP=3800;
+const MK_STEP=5500;
 function mkOrder(){const g=game.rounds[game.rounds.length-1];if(!g||!g.by)return[];
  const ks=Object.keys(CROPS).filter(k=>g.Q[k]>0||(sim.grown&&sim.grown[k]));
  /* crops the crows wiped out first, then cheapest to dearest, so the most valuable one lands last */
  return ks.sort((a,b)=>(g.Q[a]>0)-(g.Q[b]>0)||(g.price[a]||0)-(g.price[b]||0))}
 function mkShow(){clearTimeout(mkTimer);if(game.mode!=='market')return;const rp=$('#report');rp.innerHTML=marketCard();rp.querySelectorAll('svg').forEach(s=>s.setAttribute('aria-hidden','true'));tally(rp);
- if(mkI<mkList.length-1)mkTimer=setTimeout(()=>{mkI++;mkShow()},MK_STEP)}
+ if(!mkHand&&mkI<mkList.length-1)mkTimer=setTimeout(()=>{mkI++;mkShow()},MK_STEP)}
 function marketCard(){const g=game.rounds[game.rounds.length-1],k=mkList[mkI],C=CROPS[k],nm=C.name.toLowerCase(),Q=g.Q[k]||0,p=g.price[k]||0,last=mkI===mkList.length-1,top=last&&Q>0&&mkList.filter(q=>g.Q[q]>0).length>1;
  const cnt=t=>(g.by[t]&&g.by[t][k])||0,most=Math.max(...[0,1,2,3].map(cnt)),host=!LIVE||LIVE.host;
  const rows=[0,1,2,3].map((t,i)=>{const n=cnt(t),w=most?n/most*100:0,d=700+i*180;

@@ -5,7 +5,7 @@ let sim={phase:'idle',t:0,rt:0,cx:W/2,cy:W/2,speed:1,scoutT:0,flees:0,alarmF:[0,
 const TEAMNAMES=['Your Farm',"Zuckerman's Farm",'Manor Farm','Cold Comfort Farm'];
 const defTeams=()=>TEAMNAMES.map(name=>({name,hawks:0,total:0,last:0}));
 let game={mode:'lobby',round:1,team:0,cpu:[false,true,true,true],setupSecs:0,left:0,paused:false,cd:0,sound:true,teams:defTeams(),rounds:[]};
-let mkI=0,mkList=[],mkTimer=0,scAxis=0,tool={kind:'crop',v:'corn'},hover=null,showFear=false,cropAll=true,dirtyT=new Set(),painting=false,lastPaint=null;
+let mkI=0,mkList=[],mkTimer=0,mkHand=false,scAxis=0,tool={kind:'crop',v:'corn'},hover=null,showFear=false,cropAll=true,dirtyT=new Set(),painting=false,lastPaint=null;
 let S=30,DPR=1,SZ=600,cam={x:-M,y:-M,w:W+2*M},camT={...cam},camMoving=true;
 const lvl=()=>LEVELS[Math.min(ROUNDS,game.round)-1];
 const blank=()=>Array.from({length:W},()=>Array(W).fill(null));
